@@ -44,3 +44,9 @@ Comparar con V13 en desktop/mobile; verificar proporciones del logo, recortes, g
 - La grilla del catálogo usa dos columnas hasta 900 px, tres por encima de 900 px y cuatro desde 1280 px. El panel lateral se conserva. Los destacados de la Home mantienen su propia grilla.
 - La lupa de todas las rutas de tienda abre un diálogo centrado con la composición de V13. El campo «Buscar por nombre o color» recibe el foco inicial. Tab permanece dentro del diálogo y Escape o el botón de cierre devuelven el foco a la lupa. Enter y «Ver resultados» cierran el diálogo y abren el catálogo.
 - El catálogo usa el parámetro `q` para la búsqueda y muestra el término activo con «Limpiar búsqueda». La búsqueda se combina con los filtros y el ordenamiento de la URL. Limpiar únicamente la búsqueda conserva esos parámetros.
+
+## Ficha de producto
+
+- La ruta `/product/:slug?color=…` mantiene el color seleccionado al llegar desde una tarjeta. Si falta el color o no coincide con una opción, se muestra el primer color seleccionable. El cambio de color reinicia la miniatura, el talle y la cantidad.
+- En desktop la galería se ubica junto a la información. Hasta 900 px las miniaturas bajan debajo de la foto y hasta 760 px toda la ficha pasa a una columna. La foto principal reserva su proporción con las dimensiones del recurso, ocupa el ancho disponible y conserva su altura natural al escalar. «Ampliar» se superpone a la esquina inferior derecha de la foto. La altura puede variar al cambiar a una fotografía con otra proporción. El detalle compartido se identifica como referencia de terminación.
+- La ampliación y la guía original de talles usan diálogos con foco inicial en Cerrar, cierre por Escape y regreso al control que abrió el diálogo. Las combinaciones ausentes se muestran como deshabilitadas y los mensajes de validación indican el campo que requiere atención.

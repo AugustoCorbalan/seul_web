@@ -6,7 +6,7 @@ import {
 } from '../../components/shared/PlaceholderPage'
 import { CatalogPage } from '../../features/catalog/CatalogPage'
 import { HomePage } from '../../features/home/HomePage'
-import { ProductPlaceholderPage } from '../../features/products/ProductPlaceholderPage'
+import { ProductPage } from '../../features/products/ProductPage'
 import { AdminLayout } from '../../layouts/AdminLayout/AdminLayout'
 import { AdminPage } from '../../layouts/AdminLayout/AdminPage'
 import { StoreLayout } from '../../layouts/StoreLayout/StoreLayout'
@@ -40,7 +40,7 @@ export function AppRoutes() {
       <Route element={<StoreLayout />}>
         <Route index element={<HomePage />} />
         <Route path="/shop" element={<CatalogPage />} />
-        <Route path="/product/:slug" element={<ProductPlaceholderPage />} />
+        <Route path="/product/:slug" element={<ProductPage />} />
         {storePages.map(({ to, label }) => (
           <Route
             key={to}

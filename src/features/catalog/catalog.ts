@@ -4,14 +4,28 @@ export interface CatalogImage {
   height: number
 }
 
+export interface CatalogPhoto extends CatalogImage {
+  alt: string
+  label: string
+  caption?: string
+}
+
+export interface CatalogSizeGuide {
+  image: CatalogImage
+  alt: string
+  measurements: readonly { size: string; width: number; length: number }[]
+}
+
 export interface CatalogColor {
   slug: string
   name: string
   hex: string
   image: CatalogImage
+  photos?: readonly CatalogPhoto[]
 }
 
 export interface CatalogVariant {
+  id: string
   sku: string
   color: CatalogColor
   size: string
@@ -22,6 +36,12 @@ export interface CatalogProduct {
   id: string
   slug: string
   name: string
+  description: string
+  collectionLabel?: string
+  details?: string
+  referencePhotos?: readonly CatalogPhoto[]
+  sizeGuide?: CatalogSizeGuide
+  pack?: { quantity: number; priceMinor: number; individualPriceMinor: number }
   priceMinor: number
   featured: boolean
   variants: readonly CatalogVariant[]

@@ -1,0 +1,46 @@
+@use '../../styles/tokens' as t;
+
+.media-dialog {
+  width: min(92vw, 480px);
+  max-height: 90dvh;
+  padding: clamp(t.$space-4, 4vw, 30px);
+  overflow: auto;
+  border: 0;
+  background: t.$paper;
+  color: t.$ink;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 53%);
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .media-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: t.$space-2;
+    margin-bottom: t.$space-3;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.3125rem;
+  }
+
+  .icon-control {
+    flex: none;
+  }
+}
+
+.media-dialog--wide {
+  width: min(94vw, 900px);
+
+  img {
+    max-height: 75dvh;
+  }
+}

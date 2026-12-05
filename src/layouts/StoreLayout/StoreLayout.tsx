@@ -8,6 +8,7 @@ import './StoreLayout.scss'
 export function StoreLayout() {
   const home = useMatch('/')
   const catalog = useMatch('/shop')
+  const product = useMatch('/product/:slug')
 
   return (
     <>
@@ -16,7 +17,9 @@ export function StoreLayout() {
       <main
         id="contenido"
         className={
-          home || catalog ? 'store-main store-main--full' : 'store-main'
+          home || catalog || product
+            ? 'store-main store-main--full'
+            : 'store-main'
         }
         tabIndex={-1}
       >
