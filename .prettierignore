@@ -1,0 +1,7 @@
+assets/
+docs/
+prototypes/
+dist/
+coverage/
+AGENTS.md
+package-lock.json
