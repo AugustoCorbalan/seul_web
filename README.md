@@ -13,6 +13,12 @@ npm run dev
 
 Abrí la URL que indique Vite. Usá `npm install` al agregar o actualizar dependencias.
 
+## Navegación de desarrollo
+
+La tienda comienza en `/` y el panel administrativo en `/admin`. Ambos tienen rutas provisionales para recorrer sus layouts. El panel está en modo demostración, sin autenticación real ni datos sensibles.
+
+La fuente Montserrat se sirve desde el paquete local. La navegación y el logo están disponibles sin solicitudes a Google Fonts.
+
 ## Verificaciones y compilación
 
 | Comando                | Uso                                                  |
