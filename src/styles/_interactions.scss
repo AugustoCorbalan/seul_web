@@ -1,0 +1,17 @@
+@mixin hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:where(:not(:disabled, [aria-disabled='true'])):hover {
+      @content;
+    }
+  }
+}
+
+@mixin feedback {
+  @include hover {
+    @content;
+  }
+
+  &:where(:not(:disabled, [aria-disabled='true'])):active {
+    @content;
+  }
+}

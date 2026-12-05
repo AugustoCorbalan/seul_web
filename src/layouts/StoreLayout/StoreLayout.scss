@@ -1,4 +1,5 @@
 @use '../../styles/tokens' as t;
+@use '../../styles/interactions' as interaction;
 
 .store-header {
   background: t.$paper;
@@ -6,7 +7,8 @@
 }
 
 .store-announcement {
-  display: block;
+  display: flex;
+  justify-content: center;
   padding: t.$space-2 t.$space-3;
   background: t.$sidebar;
   color: t.$white;
@@ -15,6 +17,25 @@
   letter-spacing: 0.06em;
   text-align: center;
   text-transform: uppercase;
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: t.$space-2;
+    transition: opacity t.$transition-fast;
+  }
+
+  svg {
+    flex: none;
+    width: t.$text-base;
+    height: t.$text-base;
+  }
+
+  @include interaction.feedback {
+    span {
+      opacity: t.$hover-opacity;
+    }
+  }
 
   &:focus-visible {
     outline-offset: -3px;
@@ -63,6 +84,19 @@
   gap: clamp(0px, 1vw, 14px);
 }
 
+.store-desktop-nav a,
+.store-mobile-menu a,
+.store-mobile-tracking {
+  text-decoration: underline transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color t.$transition-fast;
+
+  @include interaction.feedback {
+    text-decoration-color: currentColor;
+  }
+}
+
 .store-header a[aria-current='page']:not(.store-announcement) {
   text-decoration: underline;
   text-underline-offset: 0.35em;
@@ -82,6 +116,14 @@
   width: min(100%, t.$content-max);
   margin-inline: auto;
   padding: clamp(t.$space-12, 8vw, 7rem) 7%;
+}
+
+.store-main--full {
+  display: block;
+  align-content: normal;
+  justify-items: normal;
+  width: 100%;
+  padding: 0;
 }
 
 .store-footer {
@@ -111,6 +153,14 @@
   a {
     display: inline-block;
     overflow-wrap: anywhere;
+  }
+
+  nav a {
+    transition: opacity t.$transition-fast;
+
+    @include interaction.feedback {
+      opacity: t.$hover-opacity;
+    }
   }
 }
 

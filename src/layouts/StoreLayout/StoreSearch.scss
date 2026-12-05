@@ -1,0 +1,55 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/interactions' as interaction;
+
+.store-search {
+  position: fixed;
+  width: min(480px, 92vw);
+  max-height: 90dvh;
+  margin: auto;
+  padding: clamp(t.$space-5, 6vw, 30px);
+  overflow: auto;
+  border: 0;
+  background: t.$paper;
+  color: t.$ink;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 53%);
+  }
+
+  h2 {
+    margin: t.$space-4 0;
+    font-size: 1.3125rem;
+  }
+
+  input {
+    display: block;
+    width: 100%;
+    padding: t.$space-3;
+    border: 1px solid #aaa;
+    background: t.$white;
+    color: inherit;
+    font: inherit;
+  }
+
+  .store-search-close {
+    float: right;
+  }
+
+  .store-search-submit {
+    width: 100%;
+    margin-top: t.$space-5;
+  }
+
+  .store-search-clear {
+    margin-top: t.$space-2;
+    padding: t.$space-1 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color t.$transition-fast;
+
+    @include interaction.feedback {
+      background-color: t.$secondary-hover;
+    }
+  }
+}

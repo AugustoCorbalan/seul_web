@@ -1,4 +1,5 @@
 @use './tokens' as t;
+@use './interactions' as interaction;
 
 @font-face {
   font-family: 'Montserrat Variable';
@@ -33,11 +34,6 @@ body {
 a {
   color: inherit;
   text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
-  }
 }
 
 button {
@@ -86,6 +82,11 @@ main:focus-visible {
   border: 0;
   background: transparent;
   cursor: pointer;
+  transition: opacity t.$transition-fast;
+
+  @include interaction.feedback {
+    opacity: t.$hover-opacity;
+  }
 
   svg {
     width: 23px;
@@ -107,14 +108,10 @@ main:focus-visible {
   background: t.$ink;
   color: t.$white;
   font-weight: t.$weight-semibold;
-  transition:
-    background-color t.$transition-fast,
-    color t.$transition-fast;
+  transition: background-color t.$transition-fast;
 
-  &:hover {
-    background: t.$paper;
-    color: t.$ink;
-    text-decoration: none;
+  @include interaction.feedback {
+    background-color: t.$primary-hover;
   }
 
   &:focus-visible {

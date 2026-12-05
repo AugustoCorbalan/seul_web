@@ -15,7 +15,9 @@ Abrí la URL que indique Vite. Usá `npm install` al agregar o actualizar depend
 
 ## Navegación de desarrollo
 
-La tienda comienza en `/` y el panel administrativo en `/admin`. Ambos tienen rutas provisionales para recorrer sus layouts. El panel está en modo demostración, sin autenticación real ni datos sensibles.
+La Home está en `/` y el catálogo en `/shop`. La lupa abre el modal de búsqueda y los resultados se muestran en el catálogo. Las combinaciones de color y talle son datos de muestra y no representan stock real. Las fichas y el pack tienen destinos provisionales.
+
+El panel administrativo en `/admin` está en modo demostración, sin autenticación real ni datos sensibles.
 
 La fuente Montserrat se sirve desde el paquete local. La navegación y el logo están disponibles sin solicitudes a Google Fonts.
 

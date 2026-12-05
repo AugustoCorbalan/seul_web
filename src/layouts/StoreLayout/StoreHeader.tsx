@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router'
 import { storeNavigation } from '../../app/config/navigation'
 import { BrandLogo } from '../../components/layout/BrandLogo'
 import { Icon } from '../../components/ui/Icon'
+import { StoreSearch } from './StoreSearch'
 
 export function StoreHeader() {
   const { pathname } = useLocation()
@@ -11,7 +12,10 @@ export function StoreHeader() {
   return (
     <header className="store-header">
       <Link className="store-announcement" to="/policies/envios">
-        Envíos a todo el país
+        <span>
+          <Icon name="truck" />
+          Envíos a todo el país
+        </span>
       </Link>
       <StoreNavigation key={pathname} />
       <NavLink className="store-mobile-tracking" to="/track">
@@ -77,13 +81,7 @@ function StoreNavigation() {
         ))}
       </nav>
       <div className="store-header-tools">
-        <Link
-          className="icon-control"
-          to="/shop"
-          aria-label="Buscar en la tienda"
-        >
-          <Icon name="search" />
-        </Link>
+        <StoreSearch />
         <Link className="icon-control" to="/cart" aria-label="Carrito">
           <Icon name="cart" />
         </Link>

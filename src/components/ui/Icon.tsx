@@ -14,6 +14,13 @@ const shapes = {
       <circle cx="19" cy="20" r="1" />
     </>
   ),
+  truck: (
+    <>
+      <path d="M6 17H3V5h12v12h-5m5-8h4l3 3v5h-2m-5 0h1" />
+      <circle cx="8" cy="17" r="2" />
+      <circle cx="18" cy="17" r="2" />
+    </>
+  ),
   parcel: <path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M7.5 5l9 4" />,
   dashboard: <path d="M3 3h18v18H3zM3 10h18M10 10v11" />,
 }
