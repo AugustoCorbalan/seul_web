@@ -11,7 +11,7 @@ test('la tienda vincula el seguimiento desde el menú, el acceso mobile y el foo
   renderAt('/')
 
   expect(
-    screen.getByRole('heading', { level: 1, name: 'SEÚL Store' }),
+    screen.getByRole('heading', { level: 1, name: /no es solo vestir bien/i }),
   ).toBeVisible()
   const header = screen.getByRole('banner')
   expect(
@@ -113,7 +113,9 @@ test('el panel demo tiene navegación independiente y permite volver a la tienda
   expect(screen.getByRole('main')).toHaveFocus()
 
   fireEvent.click(screen.getByRole('link', { name: 'Volver a la tienda' }))
-  expect(screen.getByRole('heading', { name: 'SEÚL Store' })).toBeVisible()
+  expect(
+    screen.getByRole('heading', { name: /no es solo vestir bien/i }),
+  ).toBeVisible()
   expect(screen.getByRole('main')).toHaveFocus()
   expect(document.querySelector('meta[name="robots"]')).toBeNull()
 })
@@ -138,7 +140,7 @@ test('el footer abre las páginas de talles y de ayuda con el layout de tienda',
 })
 
 test.each([
-  ['/policies/no-existe', 'Volver al inicio', 'SEÚL Store'],
+  ['/policies/no-existe', 'Volver al inicio', /no es solo vestir bien/i],
   ['/admin/no-existe', 'Volver al panel', 'Resumen comercial'],
 ])(
   'una ruta desconocida (%s) ofrece una salida dentro del layout',

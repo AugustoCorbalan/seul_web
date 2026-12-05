@@ -1,0 +1,27 @@
+@use '../../styles/tokens' as t;
+
+.collection-eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: t.$weight-semibold;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.button-link.collection-cta {
+  justify-content: center;
+  gap: t.$space-3;
+  margin: 0;
+  padding: 13px 25px;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+@media (width <= t.$compact-breakpoint) {
+  .button-link.collection-cta {
+    padding-inline: 19px;
+    font-size: t.$text-xs;
+  }
+}

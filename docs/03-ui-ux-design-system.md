@@ -28,3 +28,19 @@ Header con Tienda, Nosotros, Seguir mi pedido; acceso mobile directo a seguimien
 
 ## Aceptación visual
 Comparar con V13 en desktop/mobile; verificar proporciones del logo, recortes, grillas, precios, scroll, legibilidad, navegación, teclado y formularios. En admin priorizar densidad operativa sobre editorial.
+
+## Estados de interacción
+
+- La barra superior mantiene «Envíos a todo el país» y su enlace a Envíos y retiros. Un camioncito lineal de 14 px precede al texto con 8 px de separación. Ambos están centrados y cambian juntos a opacidad 0.65 sobre el mismo fondo. Los enlaces del footer y los iconos interactivos usan esa opacidad. El logo conserva su aspecto.
+- En la navegación pública aparece una línea inferior fina sin alterar la altura. En el panel administrativo se mantiene el resaltado de la barra lateral. Los enlaces informativos conservan un subrayado que los identifica dentro del texto.
+- El botón primario pasa a `#383838` con texto blanco. Los controles secundarios oscurecen sutilmente el fondo. En cada tarjeta de producto, solo la flecha se desplaza 4 px hacia la derecha.
+- Las transiciones usan 200 ms y `ease`. Hover requiere `(hover: hover) and (pointer: fine)`. El foco de teclado permanece visible y el estado activo da respuesta durante la pulsación. Los controles deshabilitados quedan excluidos de los efectos y la preferencia de movimiento reducido elimina la transición.
+
+## Ajustes aprobados de Home y catálogo
+
+- La Home separa Colección Essentials de Pack x3, Pack x3 de Filosofía y Filosofía del footer con margen exterior sobre el fondo general de la tienda. Usa 40 px por encima de 760 px y 24 px hasta 760 px, con los tokens `$space-10` y `$space-6`. Cada sección conserva su espaciado interno y sus fotografías ocupan el mismo espacio.
+
+- El bloque institucional de la Home conserva el manifiesto de V13 y cierra con «100% algodón / 100% argentino». En desktop, la foto y el texto comparten la altura de la fila. En mobile, la foto va sobre el texto. El calce regular fit, el estampado DTF en el pecho y la etiqueta cosida en la manga corresponden a la ficha de producto y a Calidad y materiales.
+- La grilla del catálogo usa dos columnas hasta 900 px, tres por encima de 900 px y cuatro desde 1280 px. El panel lateral se conserva. Los destacados de la Home mantienen su propia grilla.
+- La lupa de todas las rutas de tienda abre un diálogo centrado con la composición de V13. El campo «Buscar por nombre o color» recibe el foco inicial. Tab permanece dentro del diálogo y Escape o el botón de cierre devuelven el foco a la lupa. Enter y «Ver resultados» cierran el diálogo y abren el catálogo.
+- El catálogo usa el parámetro `q` para la búsqueda y muestra el término activo con «Limpiar búsqueda». La búsqueda se combina con los filtros y el ordenamiento de la URL. Limpiar únicamente la búsqueda conserva esos parámetros.

@@ -1,0 +1,116 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/interactions' as interaction;
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px t.$space-4;
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product-grid--editorial {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 20px;
+}
+
+.product-card {
+  display: block;
+  overflow-wrap: anywhere;
+
+  img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    background: t.$admin-note;
+  }
+
+  @include interaction.feedback {
+    .product-card-arrow {
+      transform: translateX(t.$arrow-travel);
+    }
+  }
+}
+
+.product-grid--editorial .product-card img {
+  aspect-ratio: 1.15;
+}
+
+.product-card-info {
+  position: relative;
+  padding: t.$space-3 0 0;
+
+  strong {
+    display: block;
+    font-size: t.$text-sm;
+    text-transform: uppercase;
+  }
+}
+
+.product-grid--editorial .product-card-info {
+  padding-left: 10px;
+}
+
+.product-card-color {
+  display: block;
+  margin-bottom: t.$space-2;
+  font-size: t.$text-xs;
+  text-transform: uppercase;
+}
+
+.product-card-price {
+  display: block;
+  padding-right: t.$space-6;
+  font-weight: t.$weight-semibold;
+}
+
+.product-card-arrow {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+  transition: transform t.$transition-fast;
+}
+
+@media (width > t.$navigation-breakpoint) {
+  .product-grid:not(.product-grid--editorial) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width >= t.$wide-breakpoint) {
+  .product-grid:not(.product-grid--editorial) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (width <= t.$compact-breakpoint) {
+  .product-grid {
+    gap: 22px t.$space-3;
+  }
+
+  .product-grid--editorial {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .product-card-info,
+  .product-grid--editorial .product-card-info {
+    padding: 10px 0 0;
+
+    strong {
+      font-size: t.$text-xs;
+    }
+  }
+
+  .product-card-color {
+    font-size: 0.625rem;
+  }
+
+  .product-card-price {
+    font-size: t.$text-sm;
+  }
+}

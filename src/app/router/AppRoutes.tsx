@@ -4,6 +4,9 @@ import {
   NotFoundPage,
   PlaceholderPage,
 } from '../../components/shared/PlaceholderPage'
+import { CatalogPage } from '../../features/catalog/CatalogPage'
+import { HomePage } from '../../features/home/HomePage'
+import { ProductPlaceholderPage } from '../../features/products/ProductPlaceholderPage'
 import { AdminLayout } from '../../layouts/AdminLayout/AdminLayout'
 import { AdminPage } from '../../layouts/AdminLayout/AdminPage'
 import { StoreLayout } from '../../layouts/StoreLayout/StoreLayout'
@@ -14,7 +17,7 @@ import {
 } from '../config/navigation'
 
 const storePages = [
-  ...storeNavigation,
+  ...storeNavigation.filter(({ to }) => to !== '/shop'),
   { to: '/cart', label: 'Carrito' },
   ...footerNavigation
     .flatMap(({ links }) => [...links])
@@ -35,7 +38,9 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<StoreLayout />}>
-        <Route index element={<PlaceholderPage title="SEÚL Store" />} />
+        <Route index element={<HomePage />} />
+        <Route path="/shop" element={<CatalogPage />} />
+        <Route path="/product/:slug" element={<ProductPlaceholderPage />} />
         {storePages.map(({ to, label }) => (
           <Route
             key={to}

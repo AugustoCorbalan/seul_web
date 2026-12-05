@@ -1,0 +1,255 @@
+@use '../../styles/tokens' as t;
+
+.home-section-end {
+  margin-block-end: t.$space-10;
+}
+
+.home-hero,
+.home-pack,
+.home-story {
+  display: grid;
+  align-items: center;
+
+  > img {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+  }
+}
+
+.home-hero {
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  background: linear-gradient(120deg, #cec6bc, #e5ded6 70%);
+
+  h1 {
+    margin: 0 0 18px;
+    font-size: clamp(1.6875rem, 3.5vw, 3.3125rem);
+    font-weight: t.$weight-semibold;
+    letter-spacing: 0.12em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  p {
+    max-width: 410px;
+    margin: 0 0 28px;
+    font-size: clamp(0.75rem, 1.15vw, 1rem);
+    font-weight: t.$weight-medium;
+    line-height: 1.65;
+    text-transform: uppercase;
+  }
+}
+
+.home-hero-copy {
+  padding: clamp(24px, 4vw, 55px) 5% clamp(24px, 4vw, 55px) 20%;
+}
+
+.home-collection {
+  padding: 30px 5% 36px;
+}
+
+.home-collection-heading {
+  margin-bottom: 23px;
+  text-align: center;
+
+  p:last-child {
+    margin: 0;
+    color: t.$muted;
+    font-size: t.$text-xs;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+}
+
+.home-collection h2,
+.home-pack h2 {
+  margin: 12px 0 8px;
+  font-size: clamp(1.25rem, 2vw, 1.9375rem);
+  font-weight: t.$weight-semibold;
+  letter-spacing: 0.13em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.home-pack {
+  grid-template-columns: minmax(0, 31fr) minmax(0, 43fr) minmax(0, 26fr);
+  background: #eae5df;
+
+  > img {
+    max-height: 340px;
+  }
+}
+
+.home-pack-copy {
+  padding: 30px t.$space-2 30px 20%;
+
+  .button-link.collection-cta {
+    gap: 0.375rem;
+    padding-inline: clamp(12px, 2vw, 25px);
+  }
+
+  p:not(.collection-eyebrow) {
+    margin: t.$space-4 0 t.$space-3;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    line-height: 1.65;
+    text-transform: uppercase;
+  }
+}
+
+.home-pack-prices {
+  margin-right: 12%;
+  padding-left: 18px;
+  border-left: 1px solid #aaa39c;
+
+  dl,
+  dd,
+  p {
+    margin: 0;
+  }
+
+  dl > div + div {
+    margin-top: t.$space-3;
+    padding-top: t.$space-3;
+    border-top: 1px solid #c6bfb7;
+  }
+
+  dt {
+    font-size: t.$text-xs;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    font-size: clamp(1.2rem, 2vw, 1.5625rem);
+    font-weight: t.$weight-bold;
+  }
+
+  p {
+    margin-top: t.$space-2;
+    padding: t.$space-3;
+    border-radius: 30px;
+    background: #d8d1c9;
+    font-size: 0.75rem;
+    font-weight: t.$weight-semibold;
+    text-align: center;
+    text-transform: uppercase;
+  }
+}
+
+.home-story {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.home-story-photo {
+  position: relative;
+  min-height: min(340px, calc(50vw * 384 / 560));
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.home-story-copy {
+  padding: 28px 8%;
+  font-size: clamp(0.8125rem, 1.4vw, 1.125rem);
+  font-weight: t.$weight-semibold;
+  letter-spacing: 0.16em;
+  line-height: 1.65;
+  text-align: center;
+  text-transform: uppercase;
+
+  p {
+    margin: 0;
+  }
+
+  p::before {
+    display: block;
+    width: 32px;
+    margin: 12px auto;
+    border-top: 1px solid currentColor;
+    content: '';
+  }
+}
+
+.home-catalog-status {
+  padding: t.$space-4 5%;
+}
+
+@media (width <= t.$compact-breakpoint) {
+  .home-section-end {
+    margin-block-end: t.$space-6;
+  }
+
+  .home-hero,
+  .home-pack,
+  .home-story {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-hero > img {
+    grid-row: 1;
+    aspect-ratio: 1.35;
+  }
+
+  .home-hero h1 {
+    font-size: 1.875rem;
+    letter-spacing: 0.1em;
+  }
+
+  .home-hero p {
+    margin-bottom: t.$space-5;
+  }
+  .home-hero-copy {
+    padding: 28px 6% 34px;
+  }
+  .home-collection {
+    padding-block: 28px;
+  }
+  .home-collection h2 {
+    letter-spacing: 0.08em;
+  }
+  .home-pack-copy {
+    padding: 28px 6% 20px;
+  }
+
+  .home-pack > img {
+    max-height: none;
+    aspect-ratio: 1.9;
+  }
+
+  .home-pack-prices {
+    margin: 0 6% 26px;
+    padding: t.$space-5 0 0;
+    border: 0;
+    border-top: 1px solid #aaa39c;
+
+    dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: t.$space-3;
+    }
+
+    dl > div + div {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    dd {
+      font-size: 1.5625rem;
+    }
+    p {
+      margin-top: t.$space-5;
+    }
+  }
+
+  .home-story-photo {
+    min-height: min(260px, calc(100vw * 384 / 560));
+  }
+}
