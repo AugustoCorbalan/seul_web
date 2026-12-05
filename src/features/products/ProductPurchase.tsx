@@ -1,40 +1,44 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { findActiveVariant, productSizes } from '../catalog/catalog'
 import type { CatalogEntry } from '../catalog/catalog'
 import { ProductSizeGuide } from './ProductSizeGuide'
+import { SizeOptions } from './VariantOptions'
 import type { PurchaseSelectionHandler } from './purchaseSelection'
 
 interface ProductPurchaseProps {
   entry: CatalogEntry
-  onPurchase?: PurchaseSelectionHandler
+  onPurchase: PurchaseSelectionHandler
+  onEdit?: () => void
+  purchaseError?: string
 }
 
-export function ProductPurchase({ entry, onPurchase }: ProductPurchaseProps) {
+export function ProductPurchase({
+  entry,
+  onPurchase,
+  onEdit,
+  purchaseError,
+}: ProductPurchaseProps) {
   const [size, setSize] = useState<string>()
   const [quantity, setQuantity] = useState('1')
   const [error, setError] = useState<'size' | 'quantity'>()
-  const [simulated, setSimulated] = useState(false)
   const sizeGroup = useRef<HTMLFieldSetElement>(null)
   const quantityInput = useRef<HTMLInputElement>(null)
   const { product, color } = entry
-  const sizes = [...new Set(product.variants.map((variant) => variant.size))]
+  const sizes = productSizes(product)
   const count = Number(quantity)
   const validQuantity = Number.isSafeInteger(count) && count >= 1
 
   function updateQuantity(value: string) {
     setQuantity(value)
-    setSimulated(false)
+    onEdit?.()
     if (error === 'quantity') setError(undefined)
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const variant = product.variants.find(
-      (candidate) =>
-        candidate.active &&
-        candidate.color.slug === color.slug &&
-        candidate.size === size,
-    )
+    onEdit?.()
+    const variant = findActiveVariant(product, color.slug, size)
     if (!variant) {
       setError('size')
       sizeGroup.current
@@ -53,8 +57,7 @@ export function ProductPurchase({ entry, onPurchase }: ProductPurchaseProps) {
       variantId: variant.id,
       quantity: count,
     }
-    if (onPurchase) onPurchase(selection)
-    else setSimulated(true)
+    onPurchase(selection)
   }
 
   return (
@@ -68,29 +71,16 @@ export function ProductPurchase({ entry, onPurchase }: ProductPurchaseProps) {
           }
         >
           <legend>Talle: {size ?? 'Seleccioná tu talle'}</legend>
-          <div className="product-detail-options">
-            {sizes.map((option) => {
-              const available = entry.sizes.includes(option)
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  data-size
-                  className="product-detail-size"
-                  aria-label={available ? option : `${option}, no disponible`}
-                  aria-pressed={size === option}
-                  disabled={!available}
-                  onClick={() => {
-                    setSize(option)
-                    setSimulated(false)
-                    if (error === 'size') setError(undefined)
-                  }}
-                >
-                  {option}
-                </button>
-              )
-            })}
-          </div>
+          <SizeOptions
+            sizes={sizes}
+            selected={size}
+            available={(option) => entry.sizes.includes(option)}
+            onSelect={(option) => {
+              setSize(option)
+              onEdit?.()
+              if (error === 'size') setError(undefined)
+            }}
+          />
         </fieldset>
         {product.sizeGuide && (
           <div className="product-detail-guide">
@@ -151,10 +141,9 @@ export function ProductPurchase({ entry, onPurchase }: ProductPurchaseProps) {
             : 'Ingresá una cantidad entera y válida, mayor o igual a 1.'}
         </p>
       )}
-      {simulated && (
-        <p className="product-detail-notice" role="status">
-          Simulación de desarrollo. Selección validada, sin agregar productos al
-          carrito.
+      {purchaseError && (
+        <p className="product-detail-error" role="alert">
+          {purchaseError}
         </p>
       )}
     </form>

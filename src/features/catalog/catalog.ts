@@ -30,6 +30,22 @@ export interface CatalogVariant {
   color: CatalogColor
   size: string
   active: boolean
+  availableQuantity: number
+}
+
+export interface CatalogPack {
+  id: string
+  quantity: number
+  priceMinor: number
+  individualPriceMinor: number
+}
+
+export function variantStock(variant: CatalogVariant | undefined): number {
+  return variant?.active &&
+    Number.isSafeInteger(variant.availableQuantity) &&
+    variant.availableQuantity > 0
+    ? variant.availableQuantity
+    : 0
 }
 
 export interface CatalogProduct {
@@ -41,7 +57,7 @@ export interface CatalogProduct {
   details?: string
   referencePhotos?: readonly CatalogPhoto[]
   sizeGuide?: CatalogSizeGuide
-  pack?: { quantity: number; priceMinor: number; individualPriceMinor: number }
+  pack?: CatalogPack
   priceMinor: number
   featured: boolean
   variants: readonly CatalogVariant[]
@@ -55,6 +71,23 @@ export interface CatalogEntry {
 
 export interface CatalogRepository {
   listPublished(): Promise<readonly CatalogProduct[]>
+}
+
+export function productSizes(product: CatalogProduct) {
+  return [...new Set(product.variants.map(({ size }) => size))]
+}
+
+export function findActiveVariant(
+  product: CatalogProduct,
+  colorSlug: string,
+  size?: string,
+) {
+  return product.variants.find(
+    (variant) =>
+      variant.active &&
+      variant.color.slug === colorSlug &&
+      variant.size === size,
+  )
 }
 
 export function toCatalogEntries(

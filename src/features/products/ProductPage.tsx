@@ -4,16 +4,15 @@ import {
   PageHeading,
 } from '../../components/shared/PlaceholderPage'
 import { toCatalogEntries } from '../catalog/catalog'
-import type {
-  CatalogEntry,
-  CatalogPhoto,
-  CatalogProduct,
-} from '../catalog/catalog'
+import type { CatalogPhoto, CatalogProduct } from '../catalog/catalog'
 import { formatArs } from '../catalog/collection'
 import { ProductGrid } from '../catalog/ProductGrid'
 import { useCatalogProduct } from '../catalog/useCatalog'
 import { ProductGallery } from './ProductGallery'
 import { ProductPurchase } from './ProductPurchase'
+import { ColorOptions } from './VariantOptions'
+import { useCart } from '../cart/useCart'
+import { cartLogistics } from '../cart/cartDelivery'
 import './ProductPage.scss'
 
 export function ProductPage() {
@@ -48,6 +47,7 @@ export function ProductPage() {
 }
 
 function ProductDetail({ product }: { product: CatalogProduct }) {
+  const cart = useCart()
   const [params, setParams] = useSearchParams()
   const entries = toCatalogEntries([product])
   const selected =
@@ -74,9 +74,10 @@ function ProductDetail({ product }: { product: CatalogProduct }) {
   ]
   const otherColors = entries.filter((entry) => entry.color.slug !== color.slug)
 
-  function selectColor(entry: CatalogEntry) {
+  function selectColor(slug: string) {
+    cart.dismiss('product')
     const next = new URLSearchParams(params)
-    next.set('color', entry.color.slug)
+    next.set('color', slug)
     setParams(next, { preventScrollReset: true })
   }
 
@@ -101,24 +102,22 @@ function ProductDetail({ product }: { product: CatalogProduct }) {
           <p className="product-detail-description">{product.description}</p>
           <fieldset className="product-detail-field">
             <legend>Color: {color.name}</legend>
-            <div className="product-detail-options">
-              {entries.map((entry) => (
-                <button
-                  key={entry.color.slug}
-                  type="button"
-                  className="product-detail-swatch"
-                  style={{ backgroundColor: entry.color.hex }}
-                  aria-label={entry.color.name}
-                  title={entry.color.name}
-                  aria-pressed={color.slug === entry.color.slug}
-                  onClick={() => selectColor(entry)}
-                />
-              ))}
-            </div>
+            <ColorOptions
+              colors={entries.map((entry) => entry.color)}
+              selected={color.slug}
+              onSelect={selectColor}
+            />
           </fieldset>
           <ProductPurchase
             key={`${product.id}:${color.slug}`}
             entry={selected}
+            onPurchase={(selection) => cart.add(selection, 'product')}
+            onEdit={() => cart.dismiss('product')}
+            purchaseError={
+              cart.state.feedback?.source === 'product'
+                ? cart.state.feedback.message
+                : undefined
+            }
           />
           {product.pack && <PackOffer pack={product.pack} />}
           {product.details && (
@@ -130,9 +129,9 @@ function ProductDetail({ product }: { product: CatalogProduct }) {
           <details>
             <summary>Envíos y retiro</summary>
             <p>
-              Envíos a todo el país mediante Correo Argentino. El costo de envío
-              se calcula durante el checkout. Retiro gratuito en Gimnasio Titán,
-              Prudencio Bustos 257, Alta Gracia, Córdoba.
+              Envíos a todo el país mediante {cartLogistics.carrier}. El costo
+              de envío se calcula durante el checkout. Retiro gratuito en{' '}
+              {cartLogistics.pickup.venue}, {cartLogistics.pickup.address}.
             </p>
             <p>
               <Link className="product-detail-text-link" to="/policies/envios">

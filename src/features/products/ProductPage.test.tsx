@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { App } from '../../app/App'
 import { toCatalogEntries } from '../catalog/catalog'
@@ -29,6 +29,7 @@ afterAll(() => {
 })
 
 const path = '/product/remera-essential'
+beforeEach(() => window.localStorage.clear())
 
 function open(url = path) {
   window.history.replaceState(null, '', url)
@@ -101,7 +102,7 @@ test('deshabilita combinaciones ausentes y reinicia el talle al cambiar el color
   )
 })
 
-test('valida el talle y la cantidad, y muestra el resultado como simulación', async () => {
+test('valida el talle y la cantidad, y abre el carrito tras agregar', async () => {
   open()
   await product()
   const input = screen.getByRole('spinbutton', { name: 'Cantidad' })
@@ -128,9 +129,9 @@ test('valida el talle y la cantidad, y muestra el resultado como simulación', a
   }
   fireEvent.change(input, { target: { value: '3' } })
   fireEvent.click(add())
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'Simulación de desarrollo',
-  )
+  const cart = await screen.findByRole('dialog', { name: 'Tu carrito' })
+  expect(within(cart).getByText('3 prendas')).toBeVisible()
+  expect(within(cart).getByText('Blanco · Talle M')).toBeVisible()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
@@ -181,10 +182,12 @@ test('muestra la página de producto inexistente', async () => {
   ).toBeVisible()
 })
 
-test('navega hacia el destino provisional del pack', async () => {
+test('navega hacia el configurador del pack', async () => {
   open()
   await product()
   fireEvent.click(screen.getByRole('link', { name: 'Armar pack' }))
   expect(window.location.pathname).toBe('/pack')
-  expect(screen.getByRole('heading', { name: 'Pack x3' })).toBeVisible()
+  expect(
+    await screen.findByRole('heading', { name: 'Armá tu pack x3' }),
+  ).toBeVisible()
 })

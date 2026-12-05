@@ -203,7 +203,7 @@ test('ordena los colores en ambas direcciones y restaura destacados', async () =
   expect(colors()).toEqual(['blanco', 'gris-melange', 'azul-marino', 'negro'])
 })
 
-test('navega de Home a colección, ficha y pack provisional', async () => {
+test('navega de Home a colección, ficha y configurador del pack', async () => {
   open('/')
   fireEvent.click(screen.getByRole('link', { name: 'Ver colección' }))
   await screen.findByText('4 colores')
@@ -219,5 +219,7 @@ test('navega de Home a colección, ficha y pack provisional', async () => {
     ),
   )
   fireEvent.click(screen.getByRole('link', { name: 'Armar pack x3' }))
-  expect(screen.getByRole('heading', { name: 'Pack x3' })).toBeVisible()
+  expect(
+    await screen.findByRole('heading', { name: 'Armá tu pack x3' }),
+  ).toBeVisible()
 })

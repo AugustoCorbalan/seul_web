@@ -1,13 +1,22 @@
 import { MediaDialog } from '../../components/ui/MediaDialog'
 import type { CatalogSizeGuide } from '../catalog/catalog'
+import './ProductSizeGuide.scss'
 
-export function ProductSizeGuide({ guide }: { guide: CatalogSizeGuide }) {
+export function ProductSizeGuide({
+  guide,
+  trigger = 'Guía de talles',
+  triggerClassName = 'product-detail-text-link',
+}: {
+  guide: CatalogSizeGuide
+  trigger?: string
+  triggerClassName?: string
+}) {
   return (
     <MediaDialog
       title="Guía de talles"
-      label="Guía de talles"
-      trigger="Guía de talles"
-      triggerClassName="product-detail-text-link"
+      label={trigger}
+      trigger={trigger}
+      triggerClassName={triggerClassName}
     >
       <img {...guide.image} alt={guide.alt} loading="lazy" />
       <div className="product-detail-guide-data">

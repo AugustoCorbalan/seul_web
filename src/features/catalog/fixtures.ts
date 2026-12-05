@@ -94,6 +94,8 @@ const products: readonly CatalogProduct[] = [
         color,
         size,
         active: true,
+        availableQuantity:
+          code === 'BLA' && size === 'S' ? 2 : essentialPack.quantity,
       })),
     ),
   },
