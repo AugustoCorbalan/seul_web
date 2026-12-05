@@ -1,0 +1,26 @@
+# Seguridad, autenticación y RLS
+
+**SEÚL · Especificación v1.0 · Base: prototipo V13 · 4 de diciembre de 2026**
+
+## Matriz de acceso
+| Recurso | Anónimo / invitado | Admin activo | Servicio backend |
+|---|---|---|---|
+| Catálogo publicado e imágenes públicas | SELECT limitado | gestión autorizada | gestión |
+| Inventario | solo disponibilidad derivada | lectura; cambios vía RPC | transacciones |
+| Clientes y pedidos | sin acceso directo; Edge con token | lectura y acciones autorizadas | gestión |
+| Pagos, eventos, tokens, reservas | sin acceso directo | lectura mínima necesaria; acciones controladas | gestión |
+| Promociones | solo beneficios públicos vigentes | gestión | cálculo y redenciones |
+| Configuración | vista de campos públicos | gestión | gestión |
+| Solicitudes y notificaciones | solo vía Edge verificada | gestión | gestión |
+| admin_members | sin acceso | lectura propia o gestión restringida | alta/baja autorizada |
+
+Activar RLS en tablas expuestas; negar por defecto. No exponer PII por views, joins o RPC. Vistas públicas security_invoker o funciones cuidadosamente limitadas. Ejemplo conceptual: policy SELECT products USING (status='published'); complementar variantes con pertenencia a producto publicado y estado activo. No exponer precios internos, stock reservado ni campos privados; usar proyecciones específicas. La condición admin debe comprobar membresía activa en servidor, no metadata editable por usuario. Si se usa SECURITY DEFINER, fijar search_path, calificar nombres y revocar EXECUTE a roles no autorizados.
+
+## Autenticación y secretos
+Supabase Auth solo admin; provisionamiento controlado, MFA recomendable. Route guard es UX, no seguridad. JWT validado en backend y RLS; revisar expiración y revocación. Service role, API tokens de Mercado Pago/Correo y credenciales email solo secretos servidor, nunca VITE_*. Bucket público solo imágenes de catálogo; etiquetas y documentos en bucket privado con URLs firmadas.
+
+## Invitados y webhooks
+Tokens aleatorios de alta entropía (propuesta 32 bytes), almacenar hash, expiración y revocación. Enviar por correo, evitar logs y referrers; verificar token en cada lectura. Número de pedido + email no autentican por sí solos; responder genéricamente y limitar intentos. Webhooks: validar firma según documentación oficial vigente, consultar recurso remoto, verificar orden/importes/moneda/identidad comercio, deduplicar e impedir regresiones de estado. No confiar en parámetros de retorno.
+
+## Hardening y pruebas
+Validación server-side, consultas parametrizadas, escaping, CSP compatible, CORS restringido cuando corresponda, HTTPS, límites de tamaño/tipo de archivos e inspección de imágenes. Evitar HTML arbitrario de admin. Tests RLS con anon/admin/inactivo, acceso cruzado entre pedidos, replay de webhook, concurrentes, tokens expirados, PII en logs. El prototipo V13 carece de estas garantías y no debe alojarse como tienda operativa.
