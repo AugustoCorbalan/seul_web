@@ -1,0 +1,60 @@
+import { useEffect, useRef } from 'react'
+import { Route, Routes, useLocation } from 'react-router'
+import {
+  NotFoundPage,
+  PlaceholderPage,
+} from '../../components/shared/PlaceholderPage'
+import { AdminLayout } from '../../layouts/AdminLayout/AdminLayout'
+import { AdminPage } from '../../layouts/AdminLayout/AdminPage'
+import { StoreLayout } from '../../layouts/StoreLayout/StoreLayout'
+import {
+  adminNavigation,
+  footerNavigation,
+  storeNavigation,
+} from '../config/navigation'
+
+const storePages = [
+  ...storeNavigation,
+  { to: '/cart', label: 'Carrito' },
+  ...footerNavigation
+    .flatMap(({ links }) => [...links])
+    .filter(({ to }) => !storeNavigation.some((entry) => entry.to === to)),
+]
+
+export function AppRoutes() {
+  const { pathname } = useLocation()
+  const previousPathname = useRef(pathname)
+
+  useEffect(() => {
+    if (previousPathname.current !== pathname) {
+      previousPathname.current = pathname
+      document.getElementById('contenido')?.focus()
+    }
+  }, [pathname])
+
+  return (
+    <Routes>
+      <Route element={<StoreLayout />}>
+        <Route index element={<PlaceholderPage title="SEÚL Store" />} />
+        {storePages.map(({ to, label }) => (
+          <Route
+            key={to}
+            path={to}
+            element={<PlaceholderPage title={label} />}
+          />
+        ))}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<AdminPage title={adminNavigation[0].title} />} />
+        {adminNavigation.slice(1).map(({ to, title }) => (
+          <Route key={to} path={to} element={<AdminPage title={title} />} />
+        ))}
+        <Route
+          path="*"
+          element={<AdminPage title="Página no encontrada" notFound />}
+        />
+      </Route>
+    </Routes>
+  )
+}

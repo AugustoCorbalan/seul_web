@@ -1,0 +1,154 @@
+@use '../../styles/tokens' as t;
+
+.admin-layout {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr);
+  min-height: 100vh;
+  background: t.$admin-paper;
+  font-size: t.$text-sm;
+}
+
+.admin-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-2;
+  padding: t.$space-8 22px;
+  background: t.$sidebar;
+  color: t.$sidebar-text;
+
+  nav {
+    display: grid;
+    gap: t.$space-2;
+  }
+
+  nav a,
+  .admin-return {
+    display: flex;
+    align-items: center;
+    gap: t.$space-2;
+    padding: 13px t.$space-3;
+    border-radius: t.$sidebar-radius;
+    transition: background-color t.$transition-fast;
+  }
+
+  nav a[aria-current='page'],
+  nav a:hover {
+    background: t.$sidebar-active;
+    color: t.$white;
+  }
+
+  nav svg {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+  }
+
+  .admin-return {
+    margin-top: t.$space-6;
+    border-top: 1px solid #444;
+  }
+}
+
+.admin-brand {
+  display: grid;
+  justify-items: start;
+  gap: t.$space-2;
+  margin-bottom: t.$space-6;
+
+  img {
+    width: 130px;
+    height: 48px;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+  }
+
+  span {
+    color: #aaa;
+    font-size: 0.625rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+}
+
+.admin-main {
+  min-width: 0;
+  padding: 30px 4%;
+
+  .page-title {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: t.$weight-bold;
+    text-transform: none;
+    letter-spacing: -0.025em;
+  }
+}
+
+.admin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: t.$space-3;
+  margin-bottom: t.$space-6;
+  padding-bottom: t.$space-5;
+  border-bottom: t.$border;
+}
+
+.admin-label {
+  display: block;
+  margin-bottom: t.$space-2;
+  font-size: t.$text-xs;
+  font-weight: t.$weight-semibold;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.admin-demo {
+  padding: t.$space-2 t.$space-3;
+  background: t.$admin-note;
+  font-size: t.$text-xs;
+}
+
+@media (width <= t.$compact-breakpoint) {
+  .admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .admin-sidebar {
+    padding: t.$space-4;
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px t.$space-1;
+    }
+
+    nav a,
+    .admin-return {
+      min-height: t.$space-8;
+      padding: t.$space-2;
+      font-size: t.$text-xs;
+    }
+
+    .admin-return {
+      align-self: flex-start;
+      margin-top: 0;
+      border: 0;
+    }
+  }
+
+  .admin-brand {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0;
+
+    img {
+      width: 85px;
+      height: auto;
+    }
+  }
+
+  .admin-main {
+    padding: t.$space-5 4%;
+  }
+}
