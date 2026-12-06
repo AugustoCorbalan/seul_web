@@ -3,5 +3,7 @@ docs/
 prototypes/
 dist/
 coverage/
+playwright-report/
+test-results/
 AGENTS.md
 package-lock.json
