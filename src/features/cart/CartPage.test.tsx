@@ -127,7 +127,7 @@ test('rechaza un pack válido en el configurador si las líneas existentes agota
   ).toHaveLength(1)
 })
 
-test('avisa errores de CP, simula envío, conserva retiro y navega al checkout provisional', async () => {
+test('avisa errores de CP, simula envío y conserva retiro al navegar al checkout', async () => {
   writeCart([white])
   open()
   await screen.findByText('Blanco · Talle M')
@@ -158,7 +158,10 @@ test('avisa errores de CP, simula envío, conserva retiro y navega al checkout p
   expect(summary.getAllByText('$25.000')).toHaveLength(2)
   fireEvent.click(screen.getByRole('link', { name: /Iniciar compra/ }))
   expect(window.location.pathname).toBe('/checkout')
-  expect(screen.getByText('El checkout está en preparación.')).toBeVisible()
-  fireEvent.click(screen.getByRole('link', { name: 'Volver al carrito' }))
+  expect(
+    await screen.findByRole('heading', { name: 'Datos de compra' }),
+  ).toBeVisible()
+  expect(screen.getByRole('radio', { name: /Retiro presencial/ })).toBeChecked()
+  fireEvent.click(screen.getByRole('link', { name: /Volver al carrito/ }))
   expect(screen.getByRole('radio', { name: 'Retiro presencial' })).toBeChecked()
 })

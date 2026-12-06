@@ -202,13 +202,16 @@ export function CartItems({
 export function CartAmounts({
   section,
 }: {
-  section?: 'subtotal' | 'delivery'
+  section?: 'subtotal' | 'delivery' | 'checkout'
 }) {
   return (
     <dl className="cart-amounts">
       {section !== 'delivery' && <CartSubtotal />}
       {section !== 'subtotal' && (
-        <CartTotal withDelivery={section === 'delivery'} />
+        <CartTotal
+          withDelivery={section === 'delivery' || section === 'checkout'}
+          labelEstimate={section === 'checkout'}
+        />
       )}
     </dl>
   )
@@ -232,14 +235,26 @@ function CartSubtotal() {
   )
 }
 
-function CartTotal({ withDelivery }: { withDelivery: boolean }) {
+function CartTotal({
+  withDelivery,
+  labelEstimate,
+}: {
+  withDelivery: boolean
+  labelEstimate: boolean
+}) {
   const { totals, state } = useCart()
   const delivery = deliveryPrice(state.delivery)
   return (
     <>
       {withDelivery && (
         <div>
-          <dt>{state.delivery.method === 'pickup' ? 'Retiro' : 'Envío'}</dt>
+          <dt>
+            {state.delivery.method === 'pickup'
+              ? 'Retiro'
+              : labelEstimate && state.delivery.quote?.simulated
+                ? 'Envío estimado'
+                : 'Envío'}
+          </dt>
           <dd>
             {delivery === undefined
               ? 'A calcular'

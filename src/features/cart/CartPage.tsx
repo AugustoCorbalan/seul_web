@@ -207,18 +207,3 @@ function CartCoupon() {
     </form>
   )
 }
-
-export function CheckoutPreview() {
-  const { canCheckout } = useCart()
-  return (
-    <>
-      <PageHeading title="Checkout" />
-      <p className="page-note">
-        {canCheckout
-          ? 'El checkout está en preparación.'
-          : 'Revisá tu carrito y elegí la entrega para continuar.'}
-      </p>
-      <ButtonLink to="/cart">Volver al carrito</ButtonLink>
-    </>
-  )
-}

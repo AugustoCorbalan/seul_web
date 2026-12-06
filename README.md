@@ -15,7 +15,8 @@ Abrí la URL que indique Vite. Usá `npm install` al agregar o actualizar depend
 
 ## Navegación de desarrollo
 
-La Home está en `/` y el catálogo en `/shop`. La lupa abre el modal de búsqueda y los resultados se muestran en el catálogo. Las combinaciones de color y talle son datos de muestra y no representan stock real. Las fichas y el pack tienen destinos provisionales.
+
+La Home está en `/` y el catálogo en `/shop`. La lupa abre el modal de búsqueda y los resultados se muestran en el catálogo. La ficha y el pack alimentan el carrito compartido en `/cart`. El checkout en `/checkout` simula la compra de invitado y usa combinaciones y stock de muestra.
 
 El panel administrativo en `/admin` está en modo demostración, sin autenticación real ni datos sensibles.
 

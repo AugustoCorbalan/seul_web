@@ -5,7 +5,8 @@ import {
   PlaceholderPage,
 } from '../../components/shared/PlaceholderPage'
 import { CatalogPage } from '../../features/catalog/CatalogPage'
-import { CartPage, CheckoutPreview } from '../../features/cart/CartPage'
+import { CartPage } from '../../features/cart/CartPage'
+import { CheckoutPage } from '../../features/checkout/CheckoutPage'
 import { HomePage } from '../../features/home/HomePage'
 import { PackPage } from '../../features/pack/PackPage'
 import { ProductPage } from '../../features/products/ProductPage'
@@ -46,7 +47,7 @@ export function AppRoutes() {
         <Route path="/shop" element={<CatalogPage />} />
         <Route path="/pack" element={<PackPage />} />
         <Route path="/cart" element={<CartPage />} />
-        <Route path="/checkout" element={<CheckoutPreview />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/product/:slug" element={<ProductPage />} />
         {storePages.map(({ to, label }) => (
           <Route

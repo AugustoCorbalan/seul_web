@@ -13,6 +13,7 @@ export function StoreLayout() {
   const product = useMatch('/product/:slug')
   const pack = useMatch('/pack')
   const cart = useMatch('/cart')
+  const checkout = useMatch('/checkout')
 
   return (
     <CartProvider>
@@ -21,7 +22,7 @@ export function StoreLayout() {
       <main
         id="contenido"
         className={
-          home || catalog || product || pack || cart
+          home || catalog || product || pack || cart || checkout
             ? 'store-main store-main--full'
             : 'store-main'
         }
