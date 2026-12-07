@@ -11,7 +11,9 @@
 | Pagos, eventos, tokens, reservas | sin acceso directo | lectura mínima necesaria; acciones controladas | gestión |
 | Promociones | solo beneficios públicos vigentes | gestión | cálculo y redenciones |
 | Configuración | vista de campos públicos | gestión | gestión |
-| Solicitudes y notificaciones | solo vía Edge verificada | gestión | gestión |
+| Solicitudes de posventa | Solo por Edge con token verificable del mismo pedido y proyección pública de estado | Detalle, apertura y resolución con permisos explícitos | Operaciones autorizadas |
+| Notificaciones a clientes | Sin acceso directo | Lectura mínima autorizada | Cola privada |
+| Notificaciones administrativas y lecturas | Sin acceso | Solo eventos autorizados y estado propio de lectura | Emisión idempotente |
 | admin_members | sin acceso | lectura propia o gestión restringida | alta/baja autorizada |
 
 Activar RLS en tablas expuestas; negar por defecto. No exponer PII por views, joins o RPC. Vistas públicas security_invoker o funciones cuidadosamente limitadas. Ejemplo conceptual: policy SELECT products USING (status='published'); complementar variantes con pertenencia a producto publicado y estado activo. No exponer precios internos, stock reservado ni campos privados; usar proyecciones específicas. La condición admin debe comprobar membresía activa en servidor, no metadata editable por usuario. Si se usa SECURITY DEFINER, fijar search_path, calificar nombres y revocar EXECUTE a roles no autorizados.
@@ -24,3 +26,5 @@ Tokens aleatorios de alta entropía (propuesta 32 bytes), almacenar hash, expira
 
 ## Hardening y pruebas
 Validación server-side, consultas parametrizadas, escaping, CSP compatible, CORS restringido cuando corresponda, HTTPS, límites de tamaño/tipo de archivos e inspección de imágenes. Evitar HTML arbitrario de admin. Tests RLS con anon/admin/inactivo, acceso cruzado entre pedidos, replay de webhook, concurrentes, tokens expirados, PII en logs. El prototipo V13 carece de estas garantías y no debe alojarse como tienda operativa.
+
+Desde la creación de las tablas iniciales, revocar permisos por defecto en esquemas privados y activar RLS con denegación por defecto en cualquier tabla accesible por la API. Abrir solo proyecciones aprobadas tras probar los roles. Cubrir tablas, columnas, vistas, funciones y Storage. En posventa, la respuesta de invitado excluye notas internas, deliberaciones, información financiera privada y destinos de notificación. El enlace Gmail se construye únicamente desde el detalle admin autorizado, con destinatario histórico validado y codificado, y sin token ni comentarios internos en la URL.
