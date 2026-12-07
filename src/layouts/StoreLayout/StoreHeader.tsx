@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router'
 import { storeNavigation } from '../../app/config/navigation'
 import { BrandLogo } from '../../components/layout/BrandLogo'
 import { Icon } from '../../components/ui/Icon'
+import { useCart } from '../../features/cart/useCart'
 import { StoreSearch } from './StoreSearch'
 
 export function StoreHeader() {
@@ -27,6 +28,7 @@ export function StoreHeader() {
 }
 
 function StoreNavigation() {
+  const { totals, state, openDrawer } = useCart()
   const [expanded, setExpanded] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
 
@@ -82,9 +84,22 @@ function StoreNavigation() {
       </nav>
       <div className="store-header-tools">
         <StoreSearch />
-        <Link className="icon-control" to="/cart" aria-label="Carrito">
+        <button
+          type="button"
+          className="icon-control cart-trigger"
+          aria-label={
+            totals.units
+              ? `Carrito, ${totals.units} ${totals.units === 1 ? 'prenda' : 'prendas'}`
+              : 'Carrito'
+          }
+          aria-haspopup="dialog"
+          aria-expanded={state.drawerOpen}
+          aria-controls="cart-drawer"
+          onClick={openDrawer}
+        >
           <Icon name="cart" />
-        </Link>
+          {totals.units > 0 && <span aria-hidden="true">{totals.units}</span>}
+        </button>
       </div>
     </div>
   )

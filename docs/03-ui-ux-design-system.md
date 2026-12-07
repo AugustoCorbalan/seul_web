@@ -44,3 +44,31 @@ Comparar con V13 en desktop/mobile; verificar proporciones del logo, recortes, g
 - La grilla del catálogo usa dos columnas hasta 900 px, tres por encima de 900 px y cuatro desde 1280 px. El panel lateral se conserva. Los destacados de la Home mantienen su propia grilla.
 - La lupa de todas las rutas de tienda abre un diálogo centrado con la composición de V13. El campo «Buscar por nombre o color» recibe el foco inicial. Tab permanece dentro del diálogo y Escape o el botón de cierre devuelven el foco a la lupa. Enter y «Ver resultados» cierran el diálogo y abren el catálogo.
 - El catálogo usa el parámetro `q` para la búsqueda y muestra el término activo con «Limpiar búsqueda». La búsqueda se combina con los filtros y el ordenamiento de la URL. Limpiar únicamente la búsqueda conserva esos parámetros.
+
+## Ficha de producto
+
+- La ruta `/product/:slug?color=…` mantiene el color seleccionado al llegar desde una tarjeta. Si falta el color o no coincide con una opción, se muestra el primer color seleccionable. El cambio de color reinicia la miniatura, el talle y la cantidad.
+- En desktop la galería se ubica junto a la información. Hasta 900 px las miniaturas bajan debajo de la foto y hasta 760 px toda la ficha pasa a una columna. La foto principal reserva su proporción con las dimensiones del recurso, ocupa el ancho disponible y conserva su altura natural al escalar. «Ampliar» se superpone a la esquina inferior derecha de la foto. La altura puede variar al cambiar a una fotografía con otra proporción. El detalle compartido se identifica como referencia de terminación.
+- La ampliación y la guía original de talles usan diálogos con foco inicial en Cerrar, cierre por Escape y regreso al control que abrió el diálogo. Las combinaciones ausentes se muestran como deshabilitadas y los mensajes de validación indican el campo que requiere atención.
+
+## Configurador del pack x3
+
+- En `/pack`, cada tarjeta muestra su propia foto, color y talle. Hasta 620 px las tarjetas se apilan con foto y controles lado a lado. El resumen pasa debajo de las tarjetas hasta 1050 px. En anchos mayores permanece a la derecha.
+- Al cambiar de color, el talle se conserva si la combinación existe y alcanza la disponibilidad simulada. Los talles sin variante activa se muestran deshabilitados. Se aceptan variantes repetidas dentro de las unidades de muestra. Si se supera el límite, el resumen identifica la prenda que debe revisarse.
+- El progreso anuncia las prendas configuradas y el botón se habilita con tres selecciones válidas. La guía de talles reutiliza el diálogo de la ficha. Desde F1.4.3 una confirmación válida abre el carrito lateral. Si la suma con las prendas ya incorporadas excede el inventario simulado, el configurador conserva las selecciones e informa el error.
+
+## Carrito
+
+- El icono del navbar abre el panel y muestra la cantidad total de prendas. Agregar desde la ficha o el pack abre el mismo panel. El diálogo mide hasta 480 px y ocupa el ancho completo hasta 760 px. El encabezado muestra SEÚL, «Tu carrito», el contador secundario y un cierre rectangular. Mantiene el bloqueo del fondo, el foco inicial en «Cerrar carrito», la navegación contenida, Escape y el retorno del foco.
+- El listado del panel tiene desplazamiento propio y el resumen queda visible. A 608 px de alto o menos, listado y resumen comparten el desplazamiento bajo el encabezado fijo. El alto se adapta al viewport dinámico y el panel respeta las áreas seguras superior e inferior.
+- El panel usa fotos verticales y ubica el selector de cantidad antes de «Quitar». Muestra el precio unitario y, con dos o más unidades, el subtotal identificado. En `/cart` se usan fotos cuadradas, precio unitario bajo los datos y subtotal separado. A 900 px o menos se apilan el detalle y el resumen. El indicador de promoción comunica el descuento aplicado y las unidades que faltan para completar el siguiente pack.
+- El resumen beige de `/cart` presenta subtotal, descuento, entrega y código postal o retiro, cupón, importe de entrega, total, CTA y nota de Mercado Pago. El importe final se titula «Total parcial» con envío pendiente y «Total» con cotización o retiro. «Ver carrito» e «Iniciar compra» reutilizan el CTA de tienda. La estimación de $6.500 está rotulada como simulada. El retiro en Gimnasio Titán figura sin costo y el campo informa que no hay cupones disponibles.
+- Una línea restaurada con una variante fuera del catálogo o con cantidad superior al inventario de muestra presenta un mensaje y ofrece quitarla o ajustar la cantidad cuando es posible. El CTA del carrito requiere prendas válidas y una modalidad de entrega disponible. El acceso directo a `/checkout` permite elegir la modalidad o calcular una cotización pendiente para prendas válidas.
+
+## Checkout invitado
+
+- El formulario de una página ubica contacto y entrega a la izquierda y el resumen a la derecha. Hasta 900 px el resumen se apila debajo del formulario. Los mensajes de error acompañan cada campo y el foco va al primer campo que requiere corrección.
+- Se conserva la modalidad del carrito y se reutiliza su estimación por código postal. En envío, cambiar el código postal o una provincia o localidad ya ingresada invalida la estimación. Calcular de nuevo requiere las tres referencias del destino. En retiro se ocultan los campos de domicilio y aparece la dirección aprobada de Gimnasio Titán.
+- El resumen comparte importes y descuentos con el carrito. El único CTA de pago es «Continuar a Mercado Pago», seguido de una nota compacta de pago seguro y selección de medio de pago. La pantalla identifica el envío y el pago como simulaciones. Al terminar la simulación el carrito permanece disponible.
+- «Datos de contacto» y «Entrega» conservan sus leyendas numeradas con una línea divisoria de ancho completo por encima. El aviso de novedades va debajo del teléfono y el aviso de retiro debajo de la dirección. El checkout de simulación aclara que las notificaciones por email estarán disponibles más adelante.
+- Las líneas de subtotal, descuento y entrega comparten el mismo espaciado. La cotización simulada figura como «Envío estimado» en el resumen. El total mantiene el separador superior. Debajo del CTA, la identificación tipográfica de Mercado Pago, el candado, la nota de selección de medio de pago y la aclaración de simulación se centran.

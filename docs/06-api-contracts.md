@@ -40,3 +40,7 @@ Ejemplo: `POST create-checkout` (ARS en centavos, IDs ilustrativos):
 Respuesta ilustrativa: `{ "orderNumber":"SEUL-000125", "preferenceId":"<id>", "redirectUrl":"<url proveedor>", "expiresAt":"<ISO 8601>" }`.
 
 No enviar importes de cliente como autoridad. Para respuestas de seguimiento usar `Cache-Control: no-store`. Para admin, paginación y filtros server-side; no descargar toda la base. Definir especificación OpenAPI y pruebas de contrato al implementar.
+
+## Adaptador local de F1.4.4
+
+`CheckoutRequest` usa `items: PurchaseSelection[]`, `contact`, `delivery` e `idempotencyKey`. Cada selección incluye `productId`, `variantId` y `quantity`. La variante de envío incluye domicilio y un `shippingQuoteId` de muestra basado en el código postal normalizado. La variante de retiro contiene solamente `delivery.method`. El contrato local omite importes, credenciales y datos de pago. La operación devuelve `{ simulated: true }` en memoria. Cuando se implemente el endpoint, el servidor emitirá la cotización real, recalculará importes y validará el inventario con reservas transaccionales.

@@ -18,7 +18,9 @@ export const collection = {
 
 export const essentialPriceMinor = 2_500_000
 export const essentialPack = {
+  id: 'essential-x3',
   quantity: 3,
   priceMinor: 6_000_000,
   individualPriceMinor: essentialPriceMinor,
+  initialColorSlugs: ['blanco', 'azul-marino', 'negro'],
 }

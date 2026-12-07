@@ -8,6 +8,10 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 | F1.2 | Tokens visuales, componentes base, StoreLayout, AdminLayout, rutas placeholder, navegación y footer | Navegación funcional, responsive y teclado, sin overflow; admin identificado como demo sin datos sensibles |
 | F1.3 | Home y catálogo visual con fixtures | Comparar V13 desktop/mobile; imágenes locales; ningún producto ficticio adicional |
 | F1.4 | Ficha, pack, carrito y checkout visual; Playwright y CI | E2E de navegación y variantes con mocks; sin pagos reales |
+| F1.4.1 | Ficha de producto y selección de variantes | Galería, talles, cantidad y selección de compra validada con datos de muestra |
+| F1.4.2 | Configurador del pack x3 | Selección de tres variantes y resumen del pack con datos de muestra |
+| F1.4.3 | Carrito lateral, página del carrito y persistencia | Selecciones de ficha y pack reflejadas en carrito y preservadas al recargar |
+| F1.4.4 | Checkout visual y pruebas de integración | Flujos A–G con Vitest y Testing Library, revisión en Chrome y suite Playwright desktop/mobile incorporada a CI |
 | F2.1 | Supabase CLI local y migraciones/seed | Reset reproducible; revisar modelo y restricciones con tests SQL |
 | F2.2 | Auth admin, RLS, Storage y cliente | AC-12, autorización negativa/positiva, sin secretos en cliente |
 | F3.1 | Admin productos, variantes, fotos y categorías | AC-14; catálogo refleja publicación |

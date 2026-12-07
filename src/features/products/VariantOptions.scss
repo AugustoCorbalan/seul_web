@@ -1,0 +1,63 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/interactions' as interaction;
+
+.product-detail-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.product-detail-swatch {
+  width: t.$space-8;
+  height: t.$space-8;
+  padding: 0;
+  border: 1px solid #aaa;
+  border-radius: 50%;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    outline: 1px solid t.$ink;
+    outline-offset: 4px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid t.$ink;
+    outline-offset: 4px;
+  }
+}
+
+.product-detail-size {
+  min-width: 46px;
+  min-height: t.$control-size;
+  padding-inline: t.$space-2;
+  border: t.$border;
+  background-color: transparent;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: background-color t.$transition-fast;
+
+  @include interaction.feedback {
+    background-color: t.$secondary-hover;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: t.$ink;
+    background-color: t.$ink;
+    color: t.$white;
+
+    @include interaction.feedback {
+      background-color: t.$primary-hover;
+    }
+  }
+
+  &:focus-visible {
+    outline-color: t.$ink;
+  }
+
+  &:disabled {
+    color: t.$muted;
+    text-decoration: line-through;
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}

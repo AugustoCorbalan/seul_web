@@ -5,8 +5,11 @@ import {
   PlaceholderPage,
 } from '../../components/shared/PlaceholderPage'
 import { CatalogPage } from '../../features/catalog/CatalogPage'
+import { CartPage } from '../../features/cart/CartPage'
+import { CheckoutPage } from '../../features/checkout/CheckoutPage'
 import { HomePage } from '../../features/home/HomePage'
-import { ProductPlaceholderPage } from '../../features/products/ProductPlaceholderPage'
+import { PackPage } from '../../features/pack/PackPage'
+import { ProductPage } from '../../features/products/ProductPage'
 import { AdminLayout } from '../../layouts/AdminLayout/AdminLayout'
 import { AdminPage } from '../../layouts/AdminLayout/AdminPage'
 import { StoreLayout } from '../../layouts/StoreLayout/StoreLayout'
@@ -18,10 +21,12 @@ import {
 
 const storePages = [
   ...storeNavigation.filter(({ to }) => to !== '/shop'),
-  { to: '/cart', label: 'Carrito' },
   ...footerNavigation
     .flatMap(({ links }) => [...links])
-    .filter(({ to }) => !storeNavigation.some((entry) => entry.to === to)),
+    .filter(
+      ({ to }) =>
+        to !== '/pack' && !storeNavigation.some((entry) => entry.to === to),
+    ),
 ]
 
 export function AppRoutes() {
@@ -40,7 +45,10 @@ export function AppRoutes() {
       <Route element={<StoreLayout />}>
         <Route index element={<HomePage />} />
         <Route path="/shop" element={<CatalogPage />} />
-        <Route path="/product/:slug" element={<ProductPlaceholderPage />} />
+        <Route path="/pack" element={<PackPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/product/:slug" element={<ProductPage />} />
         {storePages.map(({ to, label }) => (
           <Route
             key={to}
