@@ -50,6 +50,42 @@ En Linux, si faltan bibliotecas del sistema, usá `npx playwright install --with
 
 Los perfiles `desktop` y `mobile` usan Chromium. Para ejecutar uno solo, usá `npm run test:e2e -- --project=mobile` o `--project=desktop`. Cada prueba usa un contexto nuevo, datos de muestra y solicitudes limitadas al servidor local. Los reportes HTML quedan en `playwright-report/`. Las trazas y capturas ante fallos quedan en `test-results/e2e/`. Ambos directorios están excluidos de Git.
 
+## Supabase local
+
+Para F2.1.2 se usa Docker Desktop con motor de contenedores Linux y, en Windows, backend WSL 2. El proyecto fija Supabase CLI **3.5.0** como dependencia de desarrollo y PostgreSQL **17** en `supabase/config.jsonc`. La imagen descargada durante el Paso A ejecuta PostgreSQL **17.12**. Abrí Docker Desktop antes de iniciar los servicios. El primer arranque descarga imágenes y necesita espacio tanto en la unidad del VHDX de Docker como en la unidad de sistema de Windows. En la máquina de desarrollo de SEÚL el VHDX de datos está en `D:\docker\DockerDesktopWSL`.
+
+En Docker Desktop, usá **Localhost by default** en la configuración de publicación de puertos. Verificá que la red `seul-local` exista y que los puertos publicados escuchen exclusivamente en `127.0.0.1` o `::1`. En Windows, contrastá `docker port supabase_db_seul-store-local` con `Get-NetTCPConnection -State Listen -LocalPort 54322`. [Redes en Docker Desktop](https://docs.docker.com/desktop/features/networking/#how-exposed-ports-work)
+
+```powershell
+npm ci
+docker version
+docker compose version
+# Solo si la red aún no existe.
+docker network create --driver bridge --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 seul-local
+npm run supabase:start:sql
+docker port supabase_db_seul-store-local
+npx --no-install supabase db query --read-only "SELECT version();"
+npm run supabase:stop
+```
+
+| Servicio        | Dirección local prevista |
+| --------------- | ------------------------ |
+| API             | `http://127.0.0.1:54321` |
+| PostgreSQL      | `127.0.0.1:54322`        |
+| Supabase Studio | `http://127.0.0.1:54323` |
+| Mailpit         | `http://127.0.0.1:54324` |
+| Analítica       | `http://127.0.0.1:54327` |
+
+El perfil aprobado para F2.1 ejecuta únicamente PostgreSQL. `supabase:start:sql` usa el CLI local con `npx --no-install supabase db start --network-id seul-local`. El perfil de integración queda para fases posteriores, con Studio, API y demás servicios, inicialmente sin Vector ni Logflare. El diagnóstico de Vector sigue pendiente.
+
+La base sombra reserva el puerto 54320 para operaciones del CLI. El puerto 8083 corresponde al inspector de Edge en la configuración. Los scripts existentes son `supabase:start` para el stack completo, `supabase:status` para el estado y `supabase:stop` para detenerlo conservando su almacenamiento. Durante F2.1 se usará el perfil SQL. `supabase init` ya se ejecutó y los seeds quedan desactivados hasta F2.1.3.
+
+- Si el CLI informa que no puede conectar a Docker, confirmá el motor Linux y que `docker version` muestre el servidor. Si la red `seul-local` ya existe, inspeccioná que su opción `com.docker.network.bridge.host_binding_ipv4` sea `127.0.0.1` antes de iniciar.
+- Si falla el arranque, revisá los puertos en uso, el acceso a registros de contenedores, la memoria disponible y el disco de Docker. Consultá el estado con `docker ps -a` y los logs del contenedor afectado. Conservá los health checks activos.
+- El stack está destinado al desarrollo local. La publicación efectiva debe quedar en `127.0.0.1` o `::1`, con un mínimo de 5 GiB libres en C: durante la prueba de PostgreSQL. El comando de estado puede mostrar credenciales locales. Evitá copiarlas a documentación, logs, commits o variables del frontend.
+
+[Guía oficial de Supabase local](https://supabase.com/docs/guides/local-development) · [Docker Desktop con WSL 2](https://docs.docker.com/desktop/features/wsl/).
+
 ## Referencias
 
 - `docs/` contiene las especificaciones versionadas.
