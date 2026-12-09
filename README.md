@@ -92,6 +92,14 @@ Usá el reset únicamente sobre la base local desechable desde una copia sin vin
 
 La suite de `supabase/tests/` comprueba esquema, catálogo, multimedia, inventario, configuración, promociones, seguridad e integridad de datos. Cada archivo usa una transacción con rollback. Las pruebas de aplicación comercial de descuentos y de concurrencia de reservas quedan para F4.1 y F4.2. El bloque inicial y los invariantes diferidos figuran en `docs/05-database-model.md`.
 
+### Verificaciones en GitHub Actions
+
+El workflow CI ejecuta dos jobs independientes en runners Ubuntu con Node 24 y `npm ci`. `verify` ejecuta lint, typecheck, Vitest, build, formato y Playwright. `database` verifica Supabase CLI 3.5.0, Docker y los recursos del runner. Crea el bridge `seul-local` con publicación predeterminada en `127.0.0.1` mediante Docker Engine. El ajuste de Docker Desktop usado en Windows no interviene en Ubuntu.
+
+El job SQL ejecuta `npm run supabase:start:sql`, comprueba salud, puertos y conectividad en loopback, y ejecuta `npm run supabase:reset:local` para aplicar las migraciones y cargar el seed en la base desechable. Vuelve a comprobar el aislamiento antes de `npm run supabase:test:db`. Se cachean descargas de npm, sin reutilizar datos de PostgreSQL. El job tiene un límite de 15 minutos. Los fallos se reflejan en el resultado del job, los diagnósticos de Docker muestran solo nombres, estados y puertos, y se ejecuta `npm run supabase:stop` aun si falla un paso después del intento de arranque.
+
+Para aprobar el PR de cierre de F2.1 deben pasar ambos jobs en GitHub Actions. La validación local de F2.1.3 está completa. La primera ejecución del nuevo job SQL en Ubuntu sigue pendiente.
+
 La base sombra reserva el puerto 54320 para operaciones del CLI. El puerto 8083 corresponde al inspector de Edge en la configuración. También existen `supabase:start` para el stack completo, `supabase:status` para el estado y `supabase:stop` para detenerlo conservando su almacenamiento. Durante F2.1 se usa el perfil SQL.
 
 - Si el CLI informa que no puede conectar a Docker, confirmá el motor Linux y que `docker version` muestre el servidor. Si la red `seul-local` ya existe, inspeccioná que su opción `com.docker.network.bridge.host_binding_ipv4` sea `127.0.0.1` antes de iniciar.

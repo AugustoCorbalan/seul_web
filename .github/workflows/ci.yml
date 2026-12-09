@@ -34,3 +34,84 @@ jobs:
             test-results/e2e/
           if-no-files-found: ignore
           retention-days: 7
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      DB_CONTAINER: supabase_db_seul-store-local
+      DB_VOLUME: supabase_db_seul-store-local
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Verificar versiones y recursos
+        run: |
+          node --version
+          npm --version
+          cli_version=$(./node_modules/.bin/supabase --version)
+          printf 'Supabase CLI %s\n' "$cli_version"
+          test "$cli_version" = '3.5.0'
+          docker version
+          test "$(docker info --format '{{.OSType}}')" = linux
+          free -h
+          docker_root=$(docker info --format '{{.DockerRootDir}}')
+          df -h "$GITHUB_WORKSPACE" "$docker_root"
+          for path in "$GITHUB_WORKSPACE" "$docker_root"; do
+            available=$(df -B1 --output=avail "$path" | tail -n 1)
+            if (( available < 5 * 1024 * 1024 * 1024 )); then
+              echo "::error::Espacio insuficiente para el perfil SQL en $path"
+              exit 1
+            fi
+          done
+          test ! -e supabase/.temp/project-ref
+          test -z "$(docker ps -aq --filter name=seul-store-local)"
+          test -z "$(docker volume ls -q --filter "name=^$DB_VOLUME$")"
+      - name: Crear bridge de loopback
+        run: docker network create --driver bridge --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 seul-local
+      - name: Iniciar solo PostgreSQL
+        id: sql_start
+        run: npm run supabase:start:sql
+      - name: Verificar aislamiento y reconstruir con seed
+        run: |
+          verify_sql() {
+            test "$(docker ps --filter name=seul-store-local --format '{{.Names}}')" = "$DB_CONTAINER"
+            test "$(docker inspect --format '{{.State.Health.Status}}' "$DB_CONTAINER")" = healthy
+            test "$(docker inspect --format '{{json .NetworkSettings.Networks}}' "$DB_CONTAINER" |
+              node -p 'Object.keys(JSON.parse(require("node:fs").readFileSync(0, "utf8"))).join(",")')" = seul-local
+            bindings=$(docker inspect --format '{{range (index .NetworkSettings.Ports "5432/tcp")}}{{println .HostIp .HostPort}}{{end}}' "$DB_CONTAINER")
+            printf '%s\n' "$bindings"
+            grep -Fxq '127.0.0.1 54322' <<< "$bindings"
+            if grep -qEv '^(127\.0\.0\.1|::1) 54322$' <<< "$bindings"; then
+              echo 'PostgreSQL publicó un puerto fuera de loopback.'
+              return 1
+            fi
+            listeners=$(ss -H -ltn '( sport = :54322 )')
+            printf '%s\n' "$listeners"
+            if [[ -n "$listeners" ]]; then
+              awk '$4 !~ /^(127\.0\.0\.1|\[::1\]|::1):54322$/ { exit 1 }' <<< "$listeners"
+            fi
+            timeout 5 bash -c 'exec 3<>/dev/tcp/127.0.0.1/54322'
+          }
+          verify_sql
+          docker exec "$DB_CONTAINER" psql -X -U postgres -d postgres -Atqc 'show server_version'
+          npm run supabase:reset:local
+          verify_sql
+      - name: Ejecutar pgTAP
+        run: npm run supabase:test:db
+      - name: Diagnóstico de contenedores
+        if: failure()
+        run: docker ps -a --filter name=seul-store-local --format '{{.Names}} | {{.Status}} | {{.Ports}}'
+      - name: Detener PostgreSQL
+        if: always() && steps.sql_start.outcome != 'skipped' && steps.sql_start.outcome != ''
+        run: |
+          npm run supabase:stop
+          test -z "$(docker ps -aq --filter name=seul-store-local)"
