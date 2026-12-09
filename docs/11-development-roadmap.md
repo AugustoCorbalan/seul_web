@@ -15,7 +15,7 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 | F2.1 | Supabase local y bloque inicial de catálogo, inventario, configuración y promociones | Reset reproducible del bloque inicial de 16 entidades. Esquema objetivo restante diferido por dominio |
 | F2.1.1 | Auditoría y revisión del modelo relacional | Propuesta documentada en `13-database-model-audit.md` y aprobada antes de escribir migraciones |
 | F2.1.2 | Supabase CLI, entorno local y migraciones SQL | Aprobación previa de F2.1.1. CLI y Docker locales, 16 entidades de [05-database-model.md](05-database-model.md) cerradas por defecto y migraciones reproducibles |
-| F2.1.3 | Seeds, pruebas SQL y verificación de integridad | Reset con datos sintéticos y validación de PK/FK, SKU, precio, composición, stock y permisos del bloque inicial |
+| F2.1.3 | Seeds, pruebas SQL y verificación de integridad | Dos resets locales con datos sintéticos equivalentes y dos corridas pgTAP sin residuos. Cobertura del esquema inicial, catálogo, multimedia, inventario, configuración, promociones, seguridad e integridad del seed |
 | F2.2 | Auth admin, RLS, Storage y cliente | AC-12, autorización negativa/positiva, sin secretos en cliente |
 | F3.1 | Admin productos, variantes, fotos y categorías | AC-14; catálogo refleja publicación |
 | F3.2 | Inventario y movimientos | AC-13; stock no negativo, auditoría |
@@ -30,5 +30,7 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 | F7.3 | Seguimiento y resolución administrativa de posventa | AC-21/22. Centro de notificaciones, detalle, contacto externo Gmail y resolución independiente de operaciones financieras y de stock |
 | F8.1 | QA, accesibilidad, SEO y revisión legal | AC-16 y suite completa, políticas aprobadas, staging |
 | F8.2 | Deploy y operación | backups/restauración, monitoreo, dominio, credenciales, aprobación explícita |
+
+F2.1 quedó validada localmente con dos reconstrucciones equivalentes y 164 pruebas pgTAP aprobadas en cada corrida. La ejecución SQL en CI queda pendiente de autorización.
 
 F1.1 no requiere proyecto Supabase remoto, credenciales ni implementar páginas definitivas. Elegir versiones compatibles y registrar versiones efectivas en lockfile. No borrar los archivos existentes al inicializar Vite.

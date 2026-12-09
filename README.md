@@ -78,9 +78,21 @@ npm run supabase:stop
 
 El perfil aprobado para F2.1 ejecuta únicamente PostgreSQL. `supabase:start:sql` usa el CLI local con `npx --no-install supabase db start --network-id seul-local`. El perfil de integración queda para fases posteriores, con Studio, API y demás servicios, inicialmente sin Vector ni Logflare. El diagnóstico de Vector sigue pendiente.
 
-Las migraciones iniciales están en `supabase/migrations/`. Con PostgreSQL local sano y publicado solo en loopback, `npx --no-install supabase migration up` aplica las pendientes al destino local predeterminado del CLI 3.5.0. Antes de aplicarlas, comprobá que no hay vinculación remota y que el destino responde en `127.0.0.1:54322`. Las reconstrucciones limpias se reservan a la base local desechable verificada, con el CLI sin argumentos de conexión remota y sin ejecutar seeds. El bloque inicial y sus invariantes diferidos figuran en `docs/05-database-model.md`.
+Las migraciones iniciales están en `supabase/migrations/`. Verificá que PostgreSQL local esté sano y publicado solo en loopback antes de ejecutar estos comandos.
 
-La base sombra reserva el puerto 54320 para operaciones del CLI. El puerto 8083 corresponde al inspector de Edge en la configuración. Los scripts existentes son `supabase:start` para el stack completo, `supabase:status` para el estado y `supabase:stop` para detenerlo conservando su almacenamiento. Durante F2.1 se usará el perfil SQL. `supabase init` ya se ejecutó y los seeds quedan desactivados hasta F2.1.3.
+| Comando                          | Operación local                                                |
+| -------------------------------- | -------------------------------------------------------------- |
+| `npm run supabase:migrate:local` | Aplica migraciones pendientes.                                 |
+| `npm run supabase:reset:local`   | **Borra y reconstruye la base de desarrollo** y carga el seed. |
+| `npm run supabase:test:db`       | Ejecuta la suite pgTAP en la base ya reconstruida con seed.    |
+
+Usá el reset únicamente sobre la base local desechable desde una copia sin vinculación remota. Los scripts rechazan argumentos extra y el marcador de proyecto vinculado. Para repetir la suite, iniciá `npm run supabase:start:sql`, ejecutá el reset y las pruebas, y detené la base con `npm run supabase:stop`.
+
+`supabase/config.jsonc` carga `supabase/seed.sql` durante el reset. El seed incluye una Remera Essential de $25.000 ARS, sus 20 combinaciones de color y talle, inventario de muestra con movimientos de apertura, y un pack inactivo de tres unidades por $60.000 ARS. Las mediciones son sintéticas. Los recursos son referencias a archivos del repositorio, sin crear buckets ni subir archivos. UUID, claves comerciales, fechas de negocio, precios y cantidades son deterministas. Los timestamps de creación, actualización e historial se generan al reconstruir. El seed requiere una base vacía de datos de dominio y falla ante duplicados.
+
+La suite de `supabase/tests/` comprueba esquema, catálogo, multimedia, inventario, configuración, promociones, seguridad e integridad de datos. Cada archivo usa una transacción con rollback. Las pruebas de aplicación comercial de descuentos y de concurrencia de reservas quedan para F4.1 y F4.2. El bloque inicial y los invariantes diferidos figuran en `docs/05-database-model.md`.
+
+La base sombra reserva el puerto 54320 para operaciones del CLI. El puerto 8083 corresponde al inspector de Edge en la configuración. También existen `supabase:start` para el stack completo, `supabase:status` para el estado y `supabase:stop` para detenerlo conservando su almacenamiento. Durante F2.1 se usa el perfil SQL.
 
 - Si el CLI informa que no puede conectar a Docker, confirmá el motor Linux y que `docker version` muestre el servidor. Si la red `seul-local` ya existe, inspeccioná que su opción `com.docker.network.bridge.host_binding_ipv4` sea `127.0.0.1` antes de iniciar.
 - Si falla el arranque, revisá los puertos en uso, el acceso a registros de contenedores, la memoria disponible y el disco de Docker. Consultá el estado con `docker ps -a` y los logs del contenedor afectado. Conservá los health checks activos.

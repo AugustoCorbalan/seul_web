@@ -75,9 +75,8 @@
     },
 
     "seed": {
-      // Reserved for the synthetic seeds of F2.1.3.
-      "enabled": false,
-      "sql_paths": [],
+      "enabled": true,
+      "sql_paths": ["./seed.sql"],
     },
 
     "network_restrictions": {
