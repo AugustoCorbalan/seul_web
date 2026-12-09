@@ -78,6 +78,8 @@ npm run supabase:stop
 
 El perfil aprobado para F2.1 ejecuta únicamente PostgreSQL. `supabase:start:sql` usa el CLI local con `npx --no-install supabase db start --network-id seul-local`. El perfil de integración queda para fases posteriores, con Studio, API y demás servicios, inicialmente sin Vector ni Logflare. El diagnóstico de Vector sigue pendiente.
 
+Las migraciones iniciales están en `supabase/migrations/`. Con PostgreSQL local sano y publicado solo en loopback, `npx --no-install supabase migration up` aplica las pendientes al destino local predeterminado del CLI 3.5.0. Antes de aplicarlas, comprobá que no hay vinculación remota y que el destino responde en `127.0.0.1:54322`. Las reconstrucciones limpias se reservan a la base local desechable verificada, con el CLI sin argumentos de conexión remota y sin ejecutar seeds. El bloque inicial y sus invariantes diferidos figuran en `docs/05-database-model.md`.
+
 La base sombra reserva el puerto 54320 para operaciones del CLI. El puerto 8083 corresponde al inspector de Edge en la configuración. Los scripts existentes son `supabase:start` para el stack completo, `supabase:status` para el estado y `supabase:stop` para detenerlo conservando su almacenamiento. Durante F2.1 se usará el perfil SQL. `supabase init` ya se ejecutó y los seeds quedan desactivados hasta F2.1.3.
 
 - Si el CLI informa que no puede conectar a Docker, confirmá el motor Linux y que `docker version` muestre el servidor. Si la red `seul-local` ya existe, inspeccioná que su opción `com.docker.network.bridge.host_binding_ipv4` sea `127.0.0.1` antes de iniciar.

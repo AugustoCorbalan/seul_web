@@ -35,6 +35,21 @@ El modelo comprende **52 entidades propias**, **29 originales conservadas más 2
 
 Las fotos por color se comparten entre todos sus talles. Precedencia de presentación propuesta: variante, color y general, con recursos de referencia generales explícitos. La variante tiene 0..1 balance durante preparación y exactamente uno cuando se publica. Una composición de pack duplica instancias completas mediante cantidades, manteniendo la identidad por producto y SKU. La publicación de un pack debe validar componentes y consistencia del tipo antes de permitir uso.
 
+#### Esquema físico del Paso B
+
+| Orden | Migración | Entidades |
+| --- | --- | --- |
+| 1 | `20261208090000_infrastructure.sql` | Esquema privado `seul`, permisos iniciales y trigger de actualización. |
+| 2 | `20261208091000_catalog.sql` | `categories`, `collections`, `media_assets`, `size_guides`, `size_guide_measurements`, `products`, `product_collections`, `product_colors`, `variants`, `product_images`. |
+| 3 | `20261208092000_inventory_settings.sql` | `inventory`, `inventory_movements`, `store_settings`. |
+| 4 | `20261208093000_promotions.sql` | `promotions`, `promotion_versions`, `promotion_pack_components`. |
+
+- Las claves UUID nuevas usan `gen_random_uuid()` nativo. Se usan `timestamptz`, importes bigint en centavos y cantidades integer. Los estados y formatos usan CHECK locales para permitir cambios versionados sin un ENUM compartido. Slugs ASCII en minúsculas con guiones, SKU en mayúsculas sin espacios exteriores y talles alfanuméricos normalizados en mayúsculas con separadores simples. Los CHECK rechazan escrituras sin normalizar.
+- FK restrictivas, discriminadores compuestos para pertenencia y packs, índices de referencias inversas, navegación editorial e historial. Las fotos rechazan ámbitos simultáneos. `NULLS NOT DISTINCT` trata el ámbito general y los ámbitos específicos como claves efectivas al deduplicar recursos y elegir una principal. La vista privada `variant_effective_prices` usa `coalesce` y conserva el override cero.
+- `inventory.available` se deriva del balance. Los CHECK temporales del bloque impiden reservas y cambios al saldo reservado. Los movimientos tienen identidad por efecto/variante, signos según tipo y protección de actualización, borrado y truncado por trigger. La configuración admite una sola fila con clave 1. Se crea vacía. Al insertarla, el TTL predeterminado es 30 minutos.
+- El archivo lógico utiliza estado y fecha en productos, y desactivación o fecha de archivo según la entidad. Las versiones de promoción validan sus parámetros por tipo, vigencia y cantidades. Un componente referencia una versión de tipo pack mediante FK compuesta. La composición conserva una fila por producto y cada cantidad debe ser positiva.
+- Las futuras operaciones transaccionales deberán validar categoría activa, variantes activas, guía y fotografías según las reglas de publicación, balance para cada variante publicada, composición no vacía antes de publicar packs e inmutabilidad de versiones usadas. También deberán mantener balance y movimientos en una transacción, comprobar concurrencia, deduplicar los efectos y agregar las FK de origen cuando existan pedidos, reservas, actores y devoluciones.
+
 ### Entidades diferidas — 36 entidades
 
 | Entidad | Fase propuesta | Claves, campos e invariantes |
