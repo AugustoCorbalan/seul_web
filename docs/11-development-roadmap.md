@@ -12,19 +12,25 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 | F1.4.2 | Configurador del pack x3 | Selección de tres variantes y resumen del pack con datos de muestra |
 | F1.4.3 | Carrito lateral, página del carrito y persistencia | Selecciones de ficha y pack reflejadas en carrito y preservadas al recargar |
 | F1.4.4 | Checkout visual y pruebas de integración | Flujos A–G con Vitest y Testing Library, revisión en Chrome y suite Playwright desktop/mobile incorporada a CI |
-| F2.1 | Supabase CLI local y migraciones/seed | Reset reproducible; revisar modelo y restricciones con tests SQL |
+| F2.1 | Supabase local y bloque inicial de catálogo, inventario, configuración y promociones | Reset reproducible del bloque inicial de 16 entidades. Esquema objetivo restante diferido por dominio |
+| F2.1.1 | Auditoría y revisión del modelo relacional | Propuesta documentada en `13-database-model-audit.md` y aprobada antes de escribir migraciones |
+| F2.1.2 | Supabase CLI, entorno local y migraciones SQL | Aprobación previa de F2.1.1. CLI y Docker locales, 16 entidades de [05-database-model.md](05-database-model.md) cerradas por defecto y migraciones reproducibles |
+| F2.1.3 | Seeds, pruebas SQL y verificación de integridad | Dos resets locales con datos sintéticos equivalentes y dos corridas pgTAP sin residuos. Cobertura del esquema inicial, catálogo, multimedia, inventario, configuración, promociones, seguridad e integridad del seed |
 | F2.2 | Auth admin, RLS, Storage y cliente | AC-12, autorización negativa/positiva, sin secretos en cliente |
 | F3.1 | Admin productos, variantes, fotos y categorías | AC-14; catálogo refleja publicación |
 | F3.2 | Inventario y movimientos | AC-13; stock no negativo, auditoría |
 | F4.1 | Motor precios, promociones y carrito | AC-01 a AC-03, AC-05; servidor autoritativo |
-| F4.2 | Cotización y reservas transaccionales | AC-04, AC-06, AC-07; expiración y concurrencia |
+| F4.2 | Cotización y reservas transaccionales | Cabecera mínima de pedido/cliente para FK de reserva. AC-04, AC-06, AC-07 y AC-20; vencimiento de 30 minutos configurable y concurrencia |
 | F5.1 | Checkout y creación de pedidos | snapshots, validación e idempotencia |
-| F5.2 | Mercado Pago sandbox, webhooks, conciliación | AC-08 a AC-10, AC-17; verificar documentación vigente |
+| F5.2 | Mercado Pago sandbox, webhooks, conciliación | AC-08 a AC-10, AC-17/18. Preferencias, cobros, recuperación atómica y excepciones. Verificar contrato vigente |
 | F6.1 | Correo Argentino, tracking y retiro | validar capacidades habilitadas; fallback definido; sin tarifas inventadas |
-| F6.2 | Seguimiento seguro, email y posventa | AC-11, AC-15, AC-18; enlace seguro, estados y auditoría |
+| F6.2 | Seguimiento seguro, email y recepción de posventa | AC-11 y AC-15. Enlace seguro, alta y estado público de solicitudes, emisión idempotente al centro admin |
 | F7.1 | Admin pedidos/clientes | transiciones autorizadas, historial y datos persistentes |
 | F7.2 | Admin promos/configuración/dashboard | métricas reconciliadas, cambios reflejados en tienda |
+| F7.3 | Seguimiento y resolución administrativa de posventa | AC-21/22. Centro de notificaciones, detalle, contacto externo Gmail y resolución independiente de operaciones financieras y de stock |
 | F8.1 | QA, accesibilidad, SEO y revisión legal | AC-16 y suite completa, políticas aprobadas, staging |
 | F8.2 | Deploy y operación | backups/restauración, monitoreo, dominio, credenciales, aprobación explícita |
+
+F2.1 quedó validada localmente con dos reconstrucciones equivalentes y 164 pruebas pgTAP aprobadas en cada corrida. La ejecución SQL en CI queda pendiente de autorización.
 
 F1.1 no requiere proyecto Supabase remoto, credenciales ni implementar páginas definitivas. Elegir versiones compatibles y registrar versiones efectivas en lockfile. No borrar los archivos existentes al inicializar Vite.

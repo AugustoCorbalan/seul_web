@@ -34,5 +34,9 @@ supabase/
 ## Límites
 Frontend conserva selección y referencias de carrito, no determina precio ni stock. TanStack Query gestiona estado remoto. Edge Functions validan y orquestan; funciones SQL transaccionales protegen invariantes. Adaptadores PaymentProvider y ShippingProvider encapsulan APIs. Auth admin no sustituye autorización de cada operación.
 
+El modelo objetivo se materializa por dominio según [05-database-model.md](05-database-model.md). F2.1 prepara catálogo, medios, guías, inventario y composición versionada del pack en un esquema cerrado. Auth/RLS y Storage se habilitan en F2.2. Las migraciones de reservas, cobros, logística y posventa agregan sus referencias cuando se incorporan los padres. Las preferencias y cobros externos se registran independientes del reconocimiento comercial. Las escrituras transaccionales se confirman antes de invocar proveedores y conservan correlación para reconciliación.
+
+Posventa genera una notificación interna en la transacción de alta. El centro administrativo conserva lecturas por usuario y se amplía por evento. La resolución administrativa se limita al dominio de solicitud. El contacto por Gmail se realiza con un enlace externo, y un reembolso real se registra por el mecanismo financiero independiente.
+
 ## Ambientes
 Local, staging y producción separados; migraciones reproducibles, secretos separados, datos de prueba sintéticos. Deploy automatizado con typecheck, lint y pruebas; rollback de frontend y migraciones compatibles. Para SPA configurar fallback de rutas; evaluar prerender de catálogo para SEO.

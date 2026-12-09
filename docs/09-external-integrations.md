@@ -11,5 +11,7 @@ Adaptador ShippingProvider con quote, createShipment, getLabel, track, cancel cu
 ## Email transaccional
 Proveedor por elegir; dominio verificado, SPF/DKIM/DMARC según proveedor. Cola persistente, plantillas SEÚL, reintentos con backoff, registro de resultados e idempotencia por evento. Enlaces seguros para seguimiento y posventa. No enviar PII innecesaria ni datos de tarjeta.
 
+La gestión de una solicitud de posventa usa correo externo. El panel abre Gmail con destinatario y asunto codificados a partir del pedido histórico. Este flujo mantiene el intercambio fuera de SEÚL y no usa API, OAuth ni persistencia de conversaciones. Los reembolsos de esta etapa se gestionan externamente en Mercado Pago. Una declaración administrativa solo documenta la gestión y la conciliación futura verifica el estado financiero.
+
 ## Configuración y pruebas
 Separar ambientes y credenciales; timeout/reintentos solo de operaciones seguras o idempotentes. Manejar caídas sin confirmar acciones no verificadas. Logs con correlation ID. Documentar contratos reales, costos, cuotas y límites tras alta de cuentas. Esta documentación define arquitectura, no verifica precios ni disponibilidad actuales de APIs.

@@ -13,7 +13,7 @@ Montserrat (aproximación), regular para cuerpo, medium/semibold para títulos; 
 | / | Hero editorial, colección por colores, pack, filosofía, footer |
 | /shop | Grilla, filtros pertinentes, ordenamiento, vacío |
 | /product/:slug | Galería, variantes, cantidad, guía, CTA, pack, detalles |
-| /pack | Tres tarjetas independientes, progreso, resumen y CTA |
+| /pack | Configurador por composición obligatoria, con progreso, resumen y CTA. Tres tarjetas en Essential x3 |
 | /cart | Líneas editables, entrega, cupón, resumen |
 | /checkout | Una página, datos/entrega, resumen y único CTA Mercado Pago con nota compacta |
 | /track | Número y email, confirmación de solicitud, mensajes no enumerables |
@@ -29,6 +29,11 @@ Header con Tienda, Nosotros, Seguir mi pedido; acceso mobile directo a seguimien
 ## Aceptación visual
 Comparar con V13 en desktop/mobile; verificar proporciones del logo, recortes, grillas, precios, scroll, legibilidad, navegación, teclado y formularios. En admin priorizar densidad operativa sobre editorial.
 
+## Posventa prevista
+
+En «Seguir mi pedido», la vista autenticada mediante token ofrece «SOLICITAR CAMBIO O DEVOLUCIÓN». Permite elegir tipo, prendas, cantidades y motivo, indicar reemplazos por color/talle si aplican y dejar comentarios. Al enviar, confirma la recepción, informa que SEÚL contactará al correo de la compra y permite consultar Nueva, Pendiente o Resuelta. La vista cliente excluye comentarios internos.
+
+El administrador llega desde una notificación del panel al detalle y su primera apertura pasa la solicitud a Pendiente. El detalle incluye «CONTACTAR POR GMAIL», con persona destinataria y asunto precargados desde el pedido histórico. La acción de resolver requiere comentario y separa resultado, condiciones y reemplazos por línea/cantidad de cualquier dato financiero declarado. Los estados de lectura del centro de notificaciones son independientes. El diseño se implementará en las fases de seguimiento y administración de posventa.
 ## Estados de interacción
 
 - La barra superior mantiene «Envíos a todo el país» y su enlace a Envíos y retiros. Un camioncito lineal de 14 px precede al texto con 8 px de separación. Ambos están centrados y cambian juntos a opacidad 0.65 sobre el mismo fondo. Los enlaces del footer y los iconos interactivos usan esa opacidad. El logo conserva su aspecto.
