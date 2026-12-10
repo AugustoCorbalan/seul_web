@@ -85,6 +85,18 @@ Kong sirve Auth en `http://127.0.0.1:54321/auth/v1`, PostgREST en `/rest/v1` y E
 - Solo sobre una base local desechable con el seed, detené SQL, iniciá Identity y ejecutá `node scripts/test-admin-auth-local.mjs --disposable`. La prueba confirma transacciones y entrega la prueba de incorporación únicamente a Mailpit. Deja fixtures sintéticos en la base hasta reconstruirla. Detené Identity, iniciá SQL y ejecutá `npm run supabase:reset:local` para restaurar el seed. El reset borra los datos locales. Ejecutá pgTAP y detené SQL.
 - El ejecutor privilegiado termina una cancelación con `seul.finish_admin_invitation_cancellation`. Para recuperar cancelaciones pendientes después de una interrupción, `seul.reconcile_admin_invitation_cancellations` procesa un lote y devuelve el SQLSTATE de cada fallo para reintentar. Estas funciones viven en el esquema privado.
 
+### Recuperación MFA de infraestructura
+
+El procedimiento de emergencia se reserva al owner que no puede recurrir a otro owner operativo. Verificá su identidad fuera de banda contra los datos de infraestructura, confirmá el UUID de la membresía y de Auth y generá una correlación aleatoria nueva. En el entorno local, con Identity sano y aislado, ejecutá:
+
+```text
+node scripts/admin-mfa-recovery-local.mjs emergency <member-uuid> <request-uuid> <auth-user-uuid> --identity-verified
+```
+
+Si se interrumpe después del bloqueo, repetí solo la limpieza con `node scripts/admin-mfa-recovery-local.mjs resume <member-uuid> <request-uuid>`. La membresía conserva su rol y permanece en recuperación. Entregá la correlación por el canal verificado al titular. Debe iniciar una sesión nueva, enrolar y verificar un TOTP y completar la recuperación con esa correlación desde el ejecutor interno. El procedimiento queda auditado. La opción de emergencia es exclusiva de infraestructura.
+
+Para la prueba real usá `node scripts/test-admin-session-local.mjs --disposable` con Identity, una base local limpia y cuentas sintéticas. Después retiralas con el reset local documentado y detené Supabase.
+
 En Edge, colocá las futuras funciones autorizadas en `supabase/functions/<nombre>/index.ts` y ejecutá el perfil Edge para invocarlas localmente. En la prueba local, una clave publicable sola permitió invocar la función mínima. Un JWT inválido y una solicitud sin credenciales devolvieron 401. La autorización de dominio se implementará en las funciones correspondientes. La función de prueba fue retirada. La raíz OpenAPI de PostgREST respondió incluso con una clave inválida, así que usá las pruebas de permisos y rutas protegidas para comprobar autorización.
 
 Las futuras variables de navegador son `VITE_DATA_MODE` (`mock` o `supabase`), `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Usá la clave publicable para Auth/API. La clave anon heredada también está disponible localmente para las rutas que todavía esperan JWT. Las credenciales secret y service_role quedan en servidor. `supabase:status` puede mostrarlas en pantalla; evitá copiarlas a documentación, trazas o archivos versionados.

@@ -53,6 +53,8 @@ El [plan técnico](14-f2.2-technical-plan.md#api-permisos-y-frontera-edge) defin
 
 El Paso B utiliza [firmas SQL internas](14-f2.2-technical-plan.md#paso-b--ciclo-de-vida-interno) bajo control de infraestructura. Las futuras solicitudes HTTP deberán derivar el actor de la sesión verificada. Confirmar el correo o iniciar sesión en Auth no sustituye la prueba de un solo uso de la invitación. La solicitud de aceptación presentará la prueba correspondiente y el backend remitirá a SQL solamente su hash. La autorización administrativa efectiva requiere además la validación del Paso C.
 
+El ejecutor del Paso C toma una credencial de usuario y despacha operaciones permitidas a SQL privado. El cuerpo puede indicar el objetivo y la correlación. El sujeto, la sesión y la evidencia de TOTP provienen del JWT validado por GoTrue. La emergencia MFA es un procedimiento de infraestructura y queda fuera de cualquier contrato HTTP.
+
 | Contrato previsto | Entrada y salida mínima | Control |
 | --- | --- | --- |
 | Catálogo en `api` | Slug, filtros permitidos y cursor. DTO publicado con precio, medios, guía y disponibilidad cualitativa. | Lectura explícita, sin tablas crudas. |
