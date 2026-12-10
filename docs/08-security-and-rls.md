@@ -23,6 +23,8 @@ Mantener `seul` privado y aplicar denegación por defecto, RLS y grants explíci
 ## Autenticación y secretos
 Supabase Auth se reserva al personal administrativo invitado. TOTP es obligatorio y las operaciones sensibles requieren verificación reforzada de hasta diez minutos vinculada a usuario y sesión. El guard de ruta comunica el estado al usuario y la autorización efectiva se verifica en servidor. Las credenciales privilegiadas, secretos de Cloudinary, Mercado Pago, Correo y email quedan en servidor. Supabase Storage queda diferido para archivos privados. El catálogo usa el modelo de originales restringidos y publicación autorizada propuesto en el [plan técnico](14-f2.2-technical-plan.md#cloudinary-y-ciclo-de-vida-multimedia).
 
+F2.2.2 A añade `admin_members` y `admin_audit_events` a `seul`, con RLS sin políticas, revocación explícita de grants y funciones de trigger invocadoras. La identidad Auth se vincula de forma restrictiva y el historial de auditoría rechaza cambios y borrados. Los permisos operativos, el bloqueo concurrente del último owner y la comprobación efectiva del corte de sesiones se difieren a los pasos B y C.
+
 ## Invitados y webhooks
 Tokens aleatorios de alta entropía (propuesta 32 bytes), almacenar hash, expiración y revocación. Enviar por correo, evitar logs y referrers; verificar token en cada lectura. Número de pedido + email no autentican por sí solos; responder genéricamente y limitar intentos. Webhooks: validar firma según documentación oficial vigente, consultar recurso remoto, verificar orden/importes/moneda/identidad comercio, deduplicar e impedir regresiones de estado. No confiar en parámetros de retorno.
 
