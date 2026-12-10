@@ -9,8 +9,11 @@
   },
   "scripts": {
     "dev": "vite",
-    "supabase:start": "supabase start --network-id seul-local",
+    "supabase:start": "node scripts/supabase-local.mjs identity",
     "supabase:start:sql": "npx --no-install supabase db start --network-id seul-local",
+    "supabase:start:identity": "node scripts/supabase-local.mjs identity",
+    "supabase:start:api": "node scripts/supabase-local.mjs api",
+    "supabase:start:edge": "node scripts/supabase-local.mjs edge",
     "supabase:reset:local": "node scripts/supabase-local.mjs reset",
     "supabase:migrate:local": "node scripts/supabase-local.mjs migrate",
     "supabase:test:db": "node scripts/supabase-local.mjs test",
