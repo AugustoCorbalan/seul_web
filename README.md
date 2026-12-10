@@ -76,7 +76,7 @@ npm run supabase:stop
 | Mailpit         | `http://127.0.0.1:54324` |
 | Analítica       | `http://127.0.0.1:54327` |
 
-El perfil aprobado para F2.1 ejecuta únicamente PostgreSQL. `supabase:start:sql` usa el CLI local con `npx --no-install supabase db start --network-id seul-local`. El perfil de integración queda para fases posteriores, con Studio, API y demás servicios, inicialmente sin Vector ni Logflare. El diagnóstico de Vector sigue pendiente.
+El perfil aprobado para F2.1 ejecuta únicamente PostgreSQL. `supabase:start:sql` usa el CLI local con `npx --no-install supabase db start --network-id seul-local`. Los perfiles reducidos de Auth, API y Edge están propuestos en el [plan técnico de F2.2](docs/14-f2.2-technical-plan.md). Studio, Storage, Vector y Logflare quedan diferidos para ese trabajo.
 
 Las migraciones iniciales están en `supabase/migrations/`. Verificá que PostgreSQL local esté sano y publicado solo en loopback antes de ejecutar estos comandos.
 
@@ -98,7 +98,7 @@ El workflow CI ejecuta dos jobs independientes en runners Ubuntu con Node 24 y `
 
 El job SQL ejecuta `npm run supabase:start:sql`, comprueba salud, puertos y conectividad en loopback, y ejecuta `npm run supabase:reset:local` para aplicar las migraciones y cargar el seed en la base desechable. Vuelve a comprobar el aislamiento antes de `npm run supabase:test:db`. Se cachean descargas de npm, sin reutilizar datos de PostgreSQL. El job tiene un límite de 15 minutos. Los fallos se reflejan en el resultado del job, los diagnósticos de Docker muestran solo nombres, estados y puertos, y se ejecuta `npm run supabase:stop` aun si falla un paso después del intento de arranque.
 
-Para aprobar el PR de cierre de F2.1 deben pasar ambos jobs en GitHub Actions. La validación local de F2.1.3 está completa. La primera ejecución del nuevo job SQL en Ubuntu sigue pendiente.
+F2.1 está integrada en `main`. Para cambios posteriores deben pasar ambos jobs. F2.2.0 documenta los perfiles futuros, el acceso administrativo, Cloudinary y los modos de datos. El frontend desplegado sigue como demo hasta autorizar el backend comercial. Vercel Preview utilizará datos sintéticos y permanecerá separado de producción.
 
 La base sombra reserva el puerto 54320 para operaciones del CLI. El puerto 8083 corresponde al inspector de Edge en la configuración. También existen `supabase:start` para el stack completo, `supabase:status` para el estado y `supabase:stop` para detenerlo conservando su almacenamiento. Durante F2.1 se usa el perfil SQL.
 

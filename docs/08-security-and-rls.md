@@ -3,28 +3,32 @@
 **SEÚL · Especificación v1.0 · Base: prototipo V13 · 4 de diciembre de 2026**
 
 ## Matriz de acceso
+
+La matriz de roles, la reautenticación reforzada y los límites por fase se especifican en el [plan técnico F2.2](14-f2.2-technical-plan.md#matriz-de-permisos). La tabla siguiente describe fronteras generales por recurso.
 | Recurso | Anónimo / invitado | Admin activo | Servicio backend |
 |---|---|---|---|
-| Catálogo publicado e imágenes públicas | SELECT limitado | gestión autorizada | gestión |
+| Catálogo publicado e imágenes públicas | DTO autorizados vía `api` | consulta y gestión según rol | gestión |
 | Inventario | solo disponibilidad derivada | lectura; cambios vía RPC | transacciones |
 | Clientes y pedidos | sin acceso directo; Edge con token | lectura y acciones autorizadas | gestión |
 | Pagos, eventos, tokens, reservas | sin acceso directo | lectura mínima necesaria; acciones controladas | gestión |
 | Promociones | solo beneficios públicos vigentes | gestión | cálculo y redenciones |
-| Configuración | vista de campos públicos | gestión | gestión |
+| Configuración | DTO de campos públicos autorizados | gestión exclusiva de owner | gestión |
 | Solicitudes de posventa | Solo por Edge con token verificable del mismo pedido y proyección pública de estado | Detalle, apertura y resolución con permisos explícitos | Operaciones autorizadas |
 | Notificaciones a clientes | Sin acceso directo | Lectura mínima autorizada | Cola privada |
 | Notificaciones administrativas y lecturas | Sin acceso | Solo eventos autorizados y estado propio de lectura | Emisión idempotente |
 | admin_members | sin acceso | lectura propia o gestión restringida | alta/baja autorizada |
 
-Activar RLS en tablas expuestas; negar por defecto. No exponer PII por views, joins o RPC. Vistas públicas security_invoker o funciones cuidadosamente limitadas. Ejemplo conceptual: policy SELECT products USING (status='published'); complementar variantes con pertenencia a producto publicado y estado activo. No exponer precios internos, stock reservado ni campos privados; usar proyecciones específicas. La condición admin debe comprobar membresía activa en servidor, no metadata editable por usuario. Si se usa SECURITY DEFINER, fijar search_path, calificar nombres y revocar EXECUTE a roles no autorizados.
+Mantener `seul` privado y aplicar denegación por defecto, RLS y grants explícitos en `api`. Los contratos públicos filtran publicaciones y campos permitidos. Las vistas security_invoker requieren permisos subyacentes. Las funciones SECURITY DEFINER justificadas usan propietario de mínimo privilegio, search_path fijado y referencias calificadas. Para cada operación administrativa el backend verifica identidad, membresía vigente, rol y MFA.
 
 ## Autenticación y secretos
-Supabase Auth solo admin; provisionamiento controlado, MFA recomendable. Route guard es UX, no seguridad. JWT validado en backend y RLS; revisar expiración y revocación. Service role, API tokens de Mercado Pago/Correo y credenciales email solo secretos servidor, nunca VITE_*. Bucket público solo imágenes de catálogo; etiquetas y documentos en bucket privado con URLs firmadas.
+Supabase Auth se reserva al personal administrativo invitado. TOTP es obligatorio y las operaciones sensibles requieren verificación reforzada de hasta diez minutos vinculada a usuario y sesión. El guard de ruta comunica el estado al usuario y la autorización efectiva se verifica en servidor. Las credenciales privilegiadas, secretos de Cloudinary, Mercado Pago, Correo y email quedan en servidor. Supabase Storage queda diferido para archivos privados. El catálogo usa el modelo de originales restringidos y publicación autorizada propuesto en el [plan técnico](14-f2.2-technical-plan.md#cloudinary-y-ciclo-de-vida-multimedia).
 
 ## Invitados y webhooks
 Tokens aleatorios de alta entropía (propuesta 32 bytes), almacenar hash, expiración y revocación. Enviar por correo, evitar logs y referrers; verificar token en cada lectura. Número de pedido + email no autentican por sí solos; responder genéricamente y limitar intentos. Webhooks: validar firma según documentación oficial vigente, consultar recurso remoto, verificar orden/importes/moneda/identidad comercio, deduplicar e impedir regresiones de estado. No confiar en parámetros de retorno.
 
 ## Hardening y pruebas
+
+La [política aprobada de rate limiting](14-f2.2-technical-plan.md#disponibilidad-pública-y-límites-iniciales) distingue objetivos de dominio y controles del proveedor. La recuperación MFA y el alcance de la reautenticación se detallan en [identidad, invitaciones y reautenticación](14-f2.2-technical-plan.md#identidad-invitaciones-y-reautenticación). Se comprobarán rutas alternativas y revocación de autorización antes de habilitar los flujos.
 Validación server-side, consultas parametrizadas, escaping, CSP compatible, CORS restringido cuando corresponda, HTTPS, límites de tamaño/tipo de archivos e inspección de imágenes. Evitar HTML arbitrario de admin. Tests RLS con anon/admin/inactivo, acceso cruzado entre pedidos, replay de webhook, concurrentes, tokens expirados, PII en logs. El prototipo V13 carece de estas garantías y no debe alojarse como tienda operativa.
 
 Desde la creación de las tablas iniciales, revocar permisos por defecto en esquemas privados y activar RLS con denegación por defecto en cualquier tabla accesible por la API. Abrir solo proyecciones aprobadas tras probar los roles. Cubrir tablas, columnas, vistas, funciones y Storage. En posventa, la respuesta de invitado excluye notas internas, deliberaciones, información financiera privada y destinos de notificación. El enlace Gmail se construye únicamente desde el detalle admin autorizado, con destinatario histórico validado y codificado, y sin token ni comentarios internos en la URL.

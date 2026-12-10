@@ -2,7 +2,7 @@
 
 **SEÚL · Especificación v1.0 · Base: prototipo V13 · 4 de diciembre de 2026**
 
-Contratos propuestos, no endpoints desplegados. JSON UTF-8, importes en centavos, UUID internos, fechas ISO 8601. Autorización Bearer JWT solo para admin; tokens de seguimiento específicos para invitados. Validar esquemas Zod en servidor. Respuesta de error: `{code, message, fieldErrors?, requestId}`. Códigos: 400 datos inválidos, 401 sin autenticación, 403 no autorizado, 404 recurso no disponible, 409 conflicto de stock/precio, 429 límite, 503 proveedor temporalmente indisponible.
+Contratos propuestos, no endpoints desplegados. JSON UTF-8, importes en centavos, UUID internos, fechas ISO 8601. Para administración, Bearer JWT, membresía vigente, rol y MFA; las operaciones sensibles requieren prueba reforzada. Tokens específicos para invitados cuando se habilite seguimiento. Validar DTO con Zod donde corresponda. Respuesta de error: `{code, message, fieldErrors?, requestId}`. Códigos: 400 datos inválidos, 401 sin autenticación, 403 no autorizado, 404 recurso no disponible, 409 conflicto, 429 límite, 503 proveedor temporalmente indisponible.
 
 | Función / método | Entrada | Salida / responsabilidad |
 |---|---|---|
@@ -46,6 +46,19 @@ Respuesta ilustrativa: `{ "orderNumber":"SEUL-000125", "preferenceId":"<id>", "r
 Para posventa, el detalle admin proporciona los datos mínimos para construir el enlace Gmail con destinatario del snapshot, asunto y parámetros codificados. Las conversaciones y la gestión del reembolso quedan fuera de la aplicación inicial. Un eventual contrato independiente de conciliación incorporará operaciones reales verificadas en `refunds`.
 
 No enviar importes de cliente como autoridad. Para respuestas de seguimiento usar `Cache-Control: no-store`. Para admin, paginación y filtros server-side; no descargar toda la base. Definir especificación OpenAPI y pruebas de contrato al implementar.
+
+## Superficies previstas para F2.2
+
+El [plan técnico](14-f2.2-technical-plan.md#api-permisos-y-frontera-edge) define autorización, scopes y roles. Los contratos del resto de este documento permanecen asociados a sus fases.
+
+| Contrato previsto | Entrada y salida mínima | Control |
+| --- | --- | --- |
+| Catálogo en `api` | Slug, filtros permitidos y cursor. DTO publicado con precio, medios, guía y disponibilidad cualitativa. | Lectura explícita, sin tablas crudas. |
+| Sesión y membresía | JWT de usuario. Devuelve estado de incorporación, MFA y acceso permitido. | Respuesta mínima y sin persistencia de caché privada. |
+| Invitación y equipo | Acción, destinatario/miembro, rol y clave idempotente. Devuelve ID de operación y estado. | Owner, MFA y prueba reforzada cuando corresponda. Sin enlaces ni tokens en la respuesta administrativa. |
+| Reautenticación | Desafío para acción y destino. Devuelve comprobante acotado o error. | Usuario y sesión; el reloj y el propósito se verifican en backend. |
+| Intención y confirmación multimedia | Solicitud por imagen y, al confirmar, ID de intención con referencia del proveedor. Devuelve estado e ID interno. | Owner/admin, MFA y verificación independiente del archivo. La firma y su respuesta se limitan al intento autorizado. |
+| Desasociación y borrado multimedia | Recurso, operación y clave idempotente. Devuelve estado sin exponer secretos del proveedor. | Limpieza por referencias. Borrado manual definitivo solo owner reforzado. |
 
 ## Adaptador local de F1.4.4
 

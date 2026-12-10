@@ -9,7 +9,7 @@ Se inspeccionó el HTML fuente: contiene vistas públicas, carrito, checkout, co
 |---|---|---|
 | 0 | Cerrar pendientes comerciales y recursos gráficos; revisar V13 | decisiones registradas, datos reales, revisión visual mobile/desktop |
 | 1 | Repo, Vite/TS, routing, Sass, layouts, componentes, CI | build, lint, typecheck, navegación y pruebas base |
-| 2 | Infraestructura local y 16 entidades iniciales en F2.1. Auth admin, RLS, Storage y cliente en F2.2 | reset reproducible, tablas sensibles cerradas desde su creación, catálogo sintético y pruebas de autorización |
+| 2 | Infraestructura local y 16 entidades iniciales en F2.1. Auth administrativo, API autorizada, Cloudinary e integración React según el [plan F2.2](14-f2.2-technical-plan.md) | reset reproducible, tablas cerradas desde su creación, catálogo sintético y pruebas de identidad, autorización y multimedia |
 | 3 | Admin productos/inventario y catálogo público conectado | publicar/editar se refleja en tienda; stock y SKU válidos |
 | 4 | Motor precios/promos, carrito, cotización, reservas | casos unitarios pack, concurrencia, cupones, expiración |
 | 5 | Checkout, pedidos, Mercado Pago y reconciliación | flujo sandbox, webhooks duplicados/tardíos, totales correctos |

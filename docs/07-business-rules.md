@@ -1,5 +1,7 @@
 # Reglas de negocio
 
+Las reglas de equipo administrativo, disponibilidad pública y ciclo multimedia se rigen por las decisiones B02–B04 del [plan técnico F2.2](14-f2.2-technical-plan.md). Owners activos comparten privilegios y debe quedar al menos uno. La limpieza de imágenes sin referencias se inicia de inmediato; se elimina la propuesta de conservación voluntaria de treinta días. Las transformaciones aprobadas se delegan al proveedor.
+
 **SEÚL · Especificación v1.0 · Base: prototipo V13 · 4 de diciembre de 2026**
 
 ## Precio y promociones

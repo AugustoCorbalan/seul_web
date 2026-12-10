@@ -16,7 +16,14 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 | F2.1.1 | Auditoría y revisión del modelo relacional | Propuesta documentada en `13-database-model-audit.md` y aprobada antes de escribir migraciones |
 | F2.1.2 | Supabase CLI, entorno local y migraciones SQL | Aprobación previa de F2.1.1. CLI y Docker locales, 16 entidades de [05-database-model.md](05-database-model.md) cerradas por defecto y migraciones reproducibles |
 | F2.1.3 | Seeds, pruebas SQL y verificación de integridad | Dos resets locales con datos sintéticos equivalentes y dos corridas pgTAP sin residuos. Cobertura del esquema inicial, catálogo, multimedia, inventario, configuración, promociones, seguridad e integridad del seed |
-| F2.2 | Auth admin, RLS, Storage y cliente | AC-12, autorización negativa/positiva, sin secretos en cliente |
+| F2.2 | Auth administrativo, seguridad, Cloudinary e integración React | AC-12, autorización positiva y negativa, originales restringidos y catálogo por DTO |
+| F2.2.0 | Consolidación técnica | Aprobada y completada. 52 decisiones documentadas y validaciones prácticas asignadas a sus fases |
+| F2.2.1 | Entorno local de integración | Perfiles reducidos reproducibles con loopback, Mailpit y exclusiones comprobadas |
+| F2.2.2 | Identidad y autorización administrativa | Invitaciones, TOTP, revocación, auditoría y protección concurrente del último owner |
+| F2.2.3 | Seguridad y superficies API | Contratos cerrados por defecto, pruebas de grants, roles y reautenticación |
+| F2.2.4 | Infraestructura Cloudinary | Carga firmada, confirmación, publicación y limpieza verificadas |
+| F2.2.5 | Integración con React | Rutas y modos de datos probados, errores recuperables y caché privada aislada |
+| F2.2.6 | Validación integral y cierre | Suites locales e integración en CI según autorización, sin adelantar el lanzamiento |
 | F3.1 | Admin productos, variantes, fotos y categorías | AC-14; catálogo refleja publicación |
 | F3.2 | Inventario y movimientos | AC-13; stock no negativo, auditoría |
 | F4.1 | Motor precios, promociones y carrito | AC-01 a AC-03, AC-05; servidor autoritativo |
@@ -31,6 +38,8 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 | F8.1 | QA, accesibilidad, SEO y revisión legal | AC-16 y suite completa, políticas aprobadas, staging |
 | F8.2 | Deploy y operación | backups/restauración, monitoreo, dominio, credenciales, aprobación explícita |
 
-F2.1 quedó validada localmente con dos reconstrucciones equivalentes y 164 pruebas pgTAP aprobadas en cada corrida. La ejecución SQL en CI queda pendiente de autorización.
+F2.1 quedó validada localmente con dos reconstrucciones equivalentes y 164 pruebas pgTAP aprobadas en cada corrida. El job SQL forma parte del workflow integrado en `main`.
+
+La próxima subtarea es F2.2.1, aún sin iniciar. El [plan técnico aprobado](14-f2.2-technical-plan.md) separa el cierre documental de la implementación y las pruebas prácticas posteriores.
 
 F1.1 no requiere proyecto Supabase remoto, credenciales ni implementar páginas definitivas. Elegir versiones compatibles y registrar versiones efectivas en lockfile. No borrar los archivos existentes al inicializar Vite.

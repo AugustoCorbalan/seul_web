@@ -2,6 +2,8 @@
 
 **F2.1.1 · Consolidación para aprobación definitiva · 2026-12-06**
 
+Esta auditoría conserva su contexto histórico. Las propuestas de Storage para catálogo y su habilitación en F2.2 fueron reemplazadas por Cloudinary y por el [plan vigente de F2.2](14-f2.2-technical-plan.md). Storage queda diferido para archivos privados.
+
 ## 1. Resumen ejecutivo
 
 El modelo de [05-database-model.md](05-database-model.md) cubre las áreas del MVP y es una base útil para el diseño. Antes de escribir migraciones conviene cerrar cuatro invariantes que el documento deja abiertas: impedir sobreventa concurrente, impedir efectos duplicados ante reintentos, vincular de forma verificable la cotización con el pedido y limitar la exposición de datos privados. La auditoría propone conservar todas las entidades existentes e incorporar las relaciones necesarias para compartir fotografías por color, versionar promociones y reconstruir operaciones históricas.
