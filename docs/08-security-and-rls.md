@@ -20,6 +20,8 @@ La matriz de roles, la reautenticación reforzada y los límites por fase se esp
 
 Mantener `seul` privado y aplicar denegación por defecto, RLS y grants explícitos en `api`. Los contratos públicos filtran publicaciones y campos permitidos. Las vistas security_invoker requieren permisos subyacentes. Las funciones SECURITY DEFINER justificadas usan propietario de mínimo privilegio, search_path fijado y referencias calificadas. Para cada operación administrativa el backend verifica identidad, membresía vigente, rol y MFA.
 
+PostgREST local permite únicamente el esquema `api`, sin esquemas adicionales en su `search_path`. El propietario de `api` es el usuario de migraciones `postgres`. `anon` y `authenticated` reciben `USAGE`, sin `CREATE` ni privilegios automáticos sobre objetos. `PUBLIC` y `service_role` carecen de acceso al esquema. Las ACL internas de Supabase se mantienen. [Frontera de API](14-f2.2-technical-plan.md#api-permisos-y-frontera-edge)
+
 ## Autenticación y secretos
 Supabase Auth se reserva al personal administrativo invitado. TOTP es obligatorio y las operaciones sensibles requieren verificación reforzada de hasta diez minutos vinculada a usuario y sesión. El guard de ruta comunica el estado al usuario y la autorización efectiva se verifica en servidor. Las credenciales privilegiadas, secretos de Cloudinary, Mercado Pago, Correo y email quedan en servidor. Supabase Storage queda diferido para archivos privados. El catálogo usa el modelo de originales restringidos y publicación autorizada propuesto en el [plan técnico](14-f2.2-technical-plan.md#cloudinary-y-ciclo-de-vida-multimedia).
 

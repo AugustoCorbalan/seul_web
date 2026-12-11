@@ -10,11 +10,10 @@
     "enabled": true,
     // Port to use for the API URL.
     "port": 54321,
-    // Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
-    // endpoints. `public` and `graphql_public` schemas are included by default.
-    "schemas": ["public", "graphql_public"],
-    // Extra schemas to add to the search_path of every request.
-    "extra_search_path": ["public", "extensions"],
+    // Expose only the project-owned API schema. Each contract needs an explicit grant.
+    "schemas": ["api"],
+    // Functions use their own fixed search_path and qualified references.
+    "extra_search_path": [],
     // The maximum number of rows returned from a view, table, or stored procedure. Limits payload size
     // for accidental or malicious requests.
     "max_rows": 1000,

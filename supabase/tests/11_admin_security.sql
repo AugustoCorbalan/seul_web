@@ -7,7 +7,9 @@ select ok((select bool_and(relrowsecurity) from pg_class where oid in ('seul.adm
 
 select ok(not exists(select 1 from pg_policy where polrelid in ('seul.admin_members'::regclass,'seul.admin_audit_events'::regclass)), 'no permissive policies');
 
-select ok(to_regnamespace('api') is null, 'no administrative API schema');
+select throws_ok($sql$set local role authenticated;
+  select seul.dispatch_admin_credential(null,null,null,null,null,'session')$sql$,
+  '42501', null, 'authenticated cannot invoke the private dispatcher');
 
 select throws_ok($sql$set local role anon; select * from seul.admin_members$sql$, '42501', null, 'anon denied direct admin_members read');
 
