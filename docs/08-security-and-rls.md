@@ -29,6 +29,8 @@ Cancelar una invitación invalida su prueba de incorporación en SEÚL y conserv
 
 El Paso C delega en GoTrue la verificación criptográfica del JWT y revalida las operaciones sensibles bajo el bloqueo del ciclo de vida. La recencia proviene del AMR de TOTP firmado, con un máximo de diez minutos. La recuperación mantiene la afiliación y el rol, corta sesiones y suspende la autorización hasta verificar TOTP nuevo. El trabajador de infraestructura reconcilia factores usando identificadores del proveedor autorizados por la recuperación persistida. [Especificación y pruebas de F2.2](14-f2.2-technical-plan.md)
 
+La auditoría del Paso D reforzó la frontera privada. La expiración del JWT se verifica al adquirir el bloqueo y antes de devolver el resultado de una mutación. La finalización de recuperación requiere una sesión posterior al corte y un TOTP de la generación nueva. El evento de inicio identifica esa generación aunque la membresía cambie de estado. Los reenvíos auditan la rotación del comprobante sin registrar el secreto, su hash ni el correo. Los reintentos con el mismo comprobante conservan su vencimiento. [Correcciones del Paso D](14-f2.2-technical-plan.md#paso-d--auditoría-de-la-frontera-administrativa)
+
 ## Invitados y webhooks
 Tokens aleatorios de alta entropía (propuesta 32 bytes), almacenar hash, expiración y revocación. Enviar por correo, evitar logs y referrers; verificar token en cada lectura. Número de pedido + email no autentican por sí solos; responder genéricamente y limitar intentos. Webhooks: validar firma según documentación oficial vigente, consultar recurso remoto, verificar orden/importes/moneda/identidad comercio, deduplicar e impedir regresiones de estado. No confiar en parámetros de retorno.
 

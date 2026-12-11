@@ -56,15 +56,15 @@ update seul.admin_members set invitation_proof_expires_at=clock_timestamp()-inte
 
 select throws_ok($q$select seul.change_admin_member('bb000000-0000-4000-8000-000000000002','bb000000-0000-4000-8000-000000000011','accept_invitation','bb000000-0000-4000-8000-000000000011',null,null,sha256(convert_to('bb000000-0000-4000-8000-000000000011:'||repeat('a',64),'UTF8')))$q$, '42501', null, 'expired proof is rejected');
 
-select seul.issue_admin_invitation_proof('bb000000-0000-4000-8000-000000000001','bb000000-0000-4000-8000-000000000011',sha256(convert_to('bb000000-0000-4000-8000-000000000011:'||repeat('a',64),'UTF8')));
+select seul.issue_admin_invitation_proof('bb000000-0000-4000-8000-000000000001','bb000000-0000-4000-8000-000000000011',sha256(convert_to('bb000000-0000-4000-8000-000000000011:'||repeat('c',64),'UTF8')));
 
 select throws_ok($q$select seul.change_admin_member('bb000000-0000-4000-8000-000000000002','bb000000-0000-4000-8000-000000000011','accept_invitation','bb000000-0000-4000-8000-000000000011',null,null,sha256(convert_to('bb000000-0000-4000-8000-000000000011:'||repeat('b',64),'UTF8')))$q$, '42501', null, 'incorrect proof is rejected');
 
-select lives_ok($q$select seul.change_admin_member('bb000000-0000-4000-8000-000000000002','bb000000-0000-4000-8000-000000000011','accept_invitation','bb000000-0000-4000-8000-000000000011',null,null,sha256(convert_to('bb000000-0000-4000-8000-000000000011:'||repeat('a',64),'UTF8')))$q$, 'confirmed recipient consumes the proof');
+select lives_ok($q$select seul.change_admin_member('bb000000-0000-4000-8000-000000000002','bb000000-0000-4000-8000-000000000011','accept_invitation','bb000000-0000-4000-8000-000000000011',null,null,sha256(convert_to('bb000000-0000-4000-8000-000000000011:'||repeat('c',64),'UTF8')))$q$, 'confirmed recipient consumes the proof');
 
 select ok((select invitation_proof_hash is null from seul.admin_members where id='bb000000-0000-4000-8000-000000000011'), 'proof is removed atomically');
 
-select throws_ok($q$select seul.change_admin_member('bb000000-0000-4000-8000-000000000002','bb000000-0000-4000-8000-000000000011','accept_invitation','bb000000-0000-4000-8000-000000000060',null,null,sha256(convert_to('bb000000-0000-4000-8000-000000000011:'||repeat('a',64),'UTF8')))$q$, '55000', null, 'consumed proof cannot be used with another request');
+select throws_ok($q$select seul.change_admin_member('bb000000-0000-4000-8000-000000000002','bb000000-0000-4000-8000-000000000011','accept_invitation','bb000000-0000-4000-8000-000000000060',null,null,sha256(convert_to('bb000000-0000-4000-8000-000000000011:'||repeat('c',64),'UTF8')))$q$, '55000', null, 'consumed proof cannot be used with another request');
 
 select ok(not (select seul.change_admin_member('bb000000-0000-4000-8000-000000000002','bb000000-0000-4000-8000-000000000011','accept_invitation','bb000000-0000-4000-8000-000000000011')), 'acceptance replay does not mutate');
 
@@ -128,7 +128,7 @@ select ok(not seul.finish_admin_invitation_cancellation('bb000000-0000-4000-8000
 
 select throws_ok($q$insert into auth.users(id,email,raw_app_meta_data) values ('bb000000-0000-4000-8000-000000000013','other@example.test',jsonb_build_object('seul_invitation_id','bb000000-0000-4000-8000-000000000013'))$q$, '42501', null, 'late provider insert fails even after cleanup');
 
-select ok((select count(*)=11 from seul.admin_audit_events), 'audit includes only effective changes');
+select ok((select count(*)=13 from seul.admin_audit_events), 'audit includes only effective changes');
 
 select seul.register_admin_invitation('bb000000-0000-4000-8000-000000000001','linked@example.test','operator','bb000000-0000-4000-8000-000000000031');
 select * from seul.prepare_admin_invitation('bb000000-0000-4000-8000-000000000001','bb000000-0000-4000-8000-000000000031');

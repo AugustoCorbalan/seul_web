@@ -228,38 +228,22 @@ async function concurrentRecovery(credential, targetId, accepted, competing) {
 const run = createLocalAdminExecutor({
   publishableKey: publicKey,
   store: {
-    session: requireSession,
-    startRecovery: (credential, target, requestId) =>
-      sql(
-        `select seul.start_admin_mfa_recovery(${recent(credential)},${q(target)},${q(requestId)})`,
-      ),
-    completeRecovery: (credential, requestId) =>
-      sql(
-        `select seul.complete_admin_mfa_recovery(${base(credential)},${q(requestId)})`,
-      ),
-    sensitive: (
-      credential,
-      operation,
-      targetId,
-      requestId,
-      recipient,
-      role,
-    ) => {
-      assert.ok(
-        [
-          'invite',
-          'cancel_invitation',
-          'change_role',
-          'deactivate',
-          'reactivate',
-        ].includes(operation),
-      )
+    finishCancellation: (targetId) =>
+      sql(`select seul.finish_admin_invitation_cancellation(${q(targetId)})`),
+    dispatch: (credential, operation, input = {}) => {
+      assert.match(operation, /^[a-z_]+$/)
+      assert.ok(Number.isSafeInteger(credential.expiresAt))
+      const { targetId, requestId, recipient, role } = input
       if (recipient !== undefined)
         assert.match(recipient, /^[a-z0-9-]+@example\.test$/)
       if (role !== undefined)
         assert.ok(['owner', 'admin', 'operator'].includes(role))
-      return sql(`select seul.execute_admin_sensitive(${recent(credential)},'${operation}',${q(targetId)},${q(requestId)},
+      const result =
+        sql(`select seul.dispatch_admin_credential(${recent(credential)},${credential.expiresAt},'${operation}',
+        ${targetId ? q(targetId) : 'null'},${requestId ? q(requestId) : 'null'},
         ${recipient ? `'${recipient}'` : 'null'},${role ? `'${role}'` : 'null'})`)
+      const value = result ? JSON.parse(result) : null
+      return typeof value === 'boolean' ? (value ? 't' : 'f') : value
     },
   },
 })
@@ -349,6 +333,9 @@ await run(challengedAgain.access_token, 'invite', {
   recipient: `cancel-${randomUUID()}@example.test`,
   role: 'operator',
 })
+await run(challengedAgain.access_token, 'prepare_invitation', {
+  targetId: invitation,
+})
 await run(challengedAgain.access_token, 'cancel_invitation', {
   targetId: invitation,
   requestId: invitation,
@@ -357,6 +344,10 @@ assert.equal(
   sql(`select count(*) from seul.admin_members where id=${q(invitation)}`),
   '0',
 )
+await run(challengedAgain.access_token, 'cancel_invitation', {
+  targetId: invitation,
+  requestId: invitation,
+})
 console.log(
   'OK GoTrue: login aal1, TOTP aal2, refresh conserva AMR, desafío fresco actualiza AMR',
 )
@@ -431,11 +422,26 @@ const afterCleanupLogin = await login(target)
 await assert.rejects(challenge(afterCleanupLogin, targetFactor), /4\d\d/)
 const nextFactor = await enroll(afterCleanupLogin)
 const nextVerified = await challenge(afterCleanupLogin, nextFactor)
+for (const operation of ['deactivate', 'reactivate']) {
+  await run(challengedAgain.access_token, operation, {
+    targetId: targetMember,
+    requestId: randomUUID(),
+  })
+}
+await assert.rejects(
+  run(nextVerified.access_token, 'complete_recovery', { requestId: recovery }),
+  /completion denied/,
+)
+await cleanup(targetMember, recovery)
+const currentLogin = await login(target)
+const currentVerified = await challenge(currentLogin, nextFactor, 1)
 const complete = () =>
-  run(nextVerified.access_token, 'complete_recovery', { requestId: recovery })
+  run(currentVerified.access_token, 'complete_recovery', {
+    requestId: recovery,
+  })
 assert.equal(await complete(), 't')
 assert.equal(await complete(), 'f')
-assert.equal(await run(nextVerified.access_token, 'session'), targetMember)
+assert.equal(await run(currentVerified.access_token, 'session'), targetMember)
 console.log(
   'OK recuperación MFA: revocación, fallo parcial cerrado, reintento y nuevo TOTP',
 )

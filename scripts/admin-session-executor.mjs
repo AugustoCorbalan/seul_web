@@ -1,3 +1,5 @@
+import { cancelAdminInvitation } from './admin-auth-invitation.mjs'
+
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 // GoTrue verifies the signature against its effective key set and checks the token.
@@ -38,61 +40,24 @@ export async function verifyLocalAdminCredential(accessToken, publishableKey) {
     session: claims.session_id,
     aal: claims.aal,
     totpAt: totp?.timestamp ?? null,
+    expiresAt: claims.exp,
   }
 }
 
-// The injected store executes exactly one private SQL call per operation.
+// Each store method commits a private SQL call. Cancellation commits the
+// revocation first, then retries cleanup separately even on an idempotent retry.
 export function createLocalAdminExecutor({ publishableKey, store }) {
   return async (accessToken, operation, input) => {
     const credential = await verifyLocalAdminCredential(
       accessToken,
       publishableKey,
     )
-    if (operation === 'session') return store.session(credential)
-    if (operation === 'accept_invitation')
-      return store.acceptInvitation(
-        credential,
-        input.targetId,
-        input.requestId,
-        input.proofHash,
-      )
-    if (operation === 'start_recovery')
-      return store.startRecovery(credential, input.targetId, input.requestId)
-    if (operation === 'complete_recovery')
-      return store.completeRecovery(credential, input.requestId)
-    if (
-      [
-        'prepare_invitation',
-        'bind_invitation',
-        'issue_invitation_proof',
-      ].includes(operation)
-    )
-      return store.invitation(
-        credential,
-        operation,
-        input.targetId,
-        input.identityId,
-        input.proofHash,
-      )
-    if (
-      [
-        'invite',
-        'resend',
-        'cancel_invitation',
-        'change_role',
-        'deactivate',
-        'reactivate',
-      ].includes(operation)
-    )
-      return store.sensitive(
-        credential,
-        operation,
-        input.targetId,
-        input.requestId,
-        input.recipient,
-        input.role,
-      )
-    throw new Error('Operación administrativa inválida')
+    if (operation === 'cancel_invitation')
+      return cancelAdminInvitation({
+        cancel: () => store.dispatch(credential, operation, input),
+        finish: () => store.finishCancellation(input.targetId),
+      })
+    return store.dispatch(credential, operation, input)
   }
 }
 
