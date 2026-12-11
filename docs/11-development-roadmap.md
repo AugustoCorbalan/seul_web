@@ -20,7 +20,7 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 | F2.2.0 | Consolidación técnica | Aprobada y completada. 52 decisiones documentadas y validaciones prácticas asignadas a sus fases |
 | F2.2.1 | Entorno local de integración | Perfiles reducidos reproducibles con loopback, Mailpit y exclusiones comprobadas |
 | F2.2.2 | Identidad y autorización administrativa | Completada y aprobada en el entorno local. Invitaciones, TOTP, revocación, auditoría y protección concurrente del último owner |
-| F2.2.3 | Seguridad y superficies API | Paso A validado localmente. Continúan pendientes los contratos públicos y las superficies administrativas |
+| F2.2.3 | Seguridad y superficies API | Infraestructura y contratos públicos de catálogo implementados localmente. Superficies administrativas pendientes |
 | F2.2.4 | Infraestructura Cloudinary | Carga firmada, confirmación, publicación y limpieza verificadas |
 | F2.2.5 | Integración con React | Rutas y modos de datos probados, errores recuperables y caché privada aislada |
 | F2.2.6 | Validación integral y cierre | Suites locales e integración en CI según autorización, sin adelantar el lanzamiento |

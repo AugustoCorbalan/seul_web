@@ -2,6 +2,30 @@
 
 **SEÚL · Especificación v1.0 · Base: prototipo V13 · 4 de diciembre de 2026**
 
+## Catálogo público local · F2.2.3 B
+
+Los cuatro RPC se consumen por `/rest/v1/rpc/<nombre>` en `api`. Admiten GET de lectura y POST con un objeto JSON de argumentos. Roles `anon` y `authenticated` tienen EXECUTE individual. Los argumentos inválidos de dominio devuelven `22023` (HTTP 400), y PostgREST rechaza tipos incompatibles según su contrato. Los resultados públicos usan ARS y centavos enteros.
+
+| RPC | Argumentos | Respuesta |
+|---|---|---|
+| `list_products` | `page int=1`, `page_size int=20`, `q text?`, `colors text[]= []`, `sizes text[]= []`, `category text?`, `collection text?`, `sort text='default'` | `{items,total,page,pageSize}`, una tarjeta por combinación producto-color. Cada tarjeta contiene `slug,name,featured,category,color,sizes,priceMinor,currency,image`. |
+| `get_product` | `slug text` | `null` si el slug válido no existe o no es visible. La ficha incluye `slug,name,description,details,featured,currency,priceMinor,comparePriceMinor,category,collections,variants,photos,sizeGuide`. |
+| `list_categories` | `page int=1`, `page_size int=20` | `{items,total,page,pageSize}`. Cada elemento tiene `slug,name`. |
+| `list_collections` | `page int=1`, `page_size int=20` | Mismo envelope que categorías. |
+
+Las páginas admiten 1–1000 y 1–50 tarjetas o términos de taxonomía por página. Cada filtro de color y talle acepta hasta 20 valores. Los filtros son OR dentro de cada lista y AND entre listas. Color y talle deben coincidir en una misma variante activa. El precio de tarjeta es el menor precio efectivo de las variantes activas que coinciden. `sizes` contiene hasta 50 talles activos del color, incluso cuando se filtra por talle. La búsqueda admite hasta 100 caracteres. Se divide por espacios, ignora mayúsculas y los acentos comunes en español, y exige todos los términos como subcadenas literales del nombre de producto y color. Una consulta vacía o compuesta solo de espacios equivale a omitirla. Los caracteres especiales son literales. Los slugs de filtro válidos sin coincidencias producen `items: []` y `total: 0`. Una página posterior al final conserva el recuento global.
+
+Los slugs admiten hasta 100 caracteres ASCII en minúsculas, con grupos alfanuméricos separados por guiones. Los talles admiten hasta 24 caracteres en mayúsculas según el formato del catálogo. `default` ordena por destacado, publicación más reciente, identificador de producto, posición del color e identificador del color. `az` y `za` anteponen el nombre de color normalizado y mantienen esos desempates. Las taxonomías se ordenan por slug. Se muestran los productos publicados cuya fecha de publicación ya llegó, con categoría activa y al menos una variante activa. Los productos ocultos y las taxonomías inactivas o sin productos visibles se excluyen también de recuentos y relaciones.
+
+`category` y cada colección contienen `slug,name`. `color` contiene `slug,name,hex` con `hex` nullable. `details`, `comparePriceMinor`, la imagen de tarjeta y `sizeGuide` admiten `null`. El precio de ficha es el precio base. Cada variante contiene `id,size,color,priceMinor,availability`. El precio efectivo usa la sobrescritura si existe, incluido cero. La disponibilidad usa el balance neto y el umbral público independiente. Sus valores son `out_of_stock`, `low_stock` y `available`. Un balance faltante se trata como agotado. Una configuración pública de cero desactiva `low_stock`. La ficha limita colecciones a 50, variantes a 200, fotos a 100 y medidas a 200.
+
+Cada foto contiene `reference,width,height,alt,label,caption,role,sortOrder,colorSlug,variantId`. `label`, `caption`, `colorSlug` y `variantId` admiten `null`. Se valida el ámbito de la asociación y, para color o variante, la actividad comercial. La guía se publica completa solo si está vinculada a la ficha y su imagen pertenece a la lista de guías autorizadas. Contiene `name,image,measurements`. La imagen tiene `reference,width,height,alt`; cada medida tiene `size,name,unit,value`. El orden usa las posiciones comerciales y un desempate por talla y nombre.
+
+Ejemplo de POST a `/rest/v1/rpc/list_products` con `{"q":"azul","sizes":["M"],"page_size":1}`. La respuesta sintética tiene `total: 1`, color `azul-marino` y referencia `demo:essential-azul-marino`. Un POST a `/rest/v1/rpc/get_product` con `{"slug":"remera-essential"}` devuelve variantes y guía en la misma respuesta. Las seis referencias opacas `demo:*` corresponden a coincidencias exactas de identificador, bucket y ruta de repositorio. El contrato no entrega esos datos físicos. F2.2.4 debe sustituir la lista por la autorización de publicación de Cloudinary antes del uso comercial.
+
+## Contratos previstos
+
+
 Contratos propuestos, no endpoints desplegados. JSON UTF-8, importes en centavos, UUID internos, fechas ISO 8601. Para administración, Bearer JWT, membresía vigente, rol y MFA; las operaciones sensibles requieren prueba reforzada. Tokens específicos para invitados cuando se habilite seguimiento. Validar DTO con Zod donde corresponda. Respuesta de error: `{code, message, fieldErrors?, requestId}`. Códigos: 400 datos inválidos, 401 sin autenticación, 403 no autorizado, 404 recurso no disponible, 409 conflicto, 429 límite, 503 proveedor temporalmente indisponible.
 
 | Función / método | Entrada | Salida / responsabilidad |

@@ -28,7 +28,7 @@ El modelo comprende **52 entidades propias**, **29 originales conservadas más 2
 | `size_guide_measurements` | PK guía/talle/medida, unidad explícita, valor exacto positivo y orden. |
 | `inventory` | PK/FK variante, on_hand comercial y reserved. Check `0 ≤ reserved ≤ on_hand`. Disponible derivado. Hasta F4.2 el saldo reservado inicia en cero y las operaciones de reserva permanecen deshabilitadas. |
 | `inventory_movements` | FK variante, tipo, deltas físico/reservado, motivo, instante e identidad de operación. Unicidad por efecto y variante; índice variante/fecha/id. Append-only. Solo FKs a padres existentes al crearla. Autoría identificable por contexto técnico limitado y referencias futuras tras incorporar sus padres. |
-| `store_settings` | Singleton con contacto comercial?, umbral no negativo, `reservation_ttl_minutes` entero positivo default 30, fechas y versión. Referencias a retiro y parámetros operativos de logística se agregan cuando corresponda. |
+| `store_settings` | Singleton con contacto comercial?, umbrales interno y público no negativos, `reservation_ttl_minutes` entero positivo default 30, fechas y versión. Referencias a retiro y parámetros operativos de logística se agregan cuando corresponda. |
 | `promotions` | Identidad, nombre, activo, auditoría. 1:N versiones, archivo lógico. |
 | `promotion_versions` | FK promoción, número único por promoción, tipo, vigencia, parámetros exclusivos según tipo, acumulación configurable default false, cantidad mínima convencional?, prioridad? y límites?. Rebaja porcentual en puntos básicos válidos, descuento fijo o precio fijo de pack no negativos. Para packs, la cantidad requerida proviene de sus componentes. Toda versión usada y sus componentes son inmutables. |
 | `promotion_pack_components` | PK `(promotion_version_id, product_id)`, FK a versión y producto, `required_quantity` entero positivo, índice inverso por producto. Exigir versión de tipo fixed_pack_price y al menos un componente al publicar, mediante operación transaccional o discriminador con FK compuesta más validación de publicación. Fuente de verdad del pack. |
@@ -102,7 +102,7 @@ La fase F4.2 puede introducir el agregado mínimo de pedido y cliente para ancho
 
 ## Evolución prevista en F2.2
 
-El umbral público aprobado es 3 unidades. El default físico actual de `store_settings.low_stock_threshold` es 0 y el seed sintético inicializa 3. F2.2.3 deberá verificar si ese campo representa tanto stock bajo interno como disponibilidad pública antes de proponer un ajuste físico. La regla de publicación se especifica en el [plan técnico](14-f2.2-technical-plan.md#disponibilidad-pública-y-límites-iniciales).
+El umbral público aprobado se almacena en `store_settings.public_low_stock_threshold integer not null default 3` y admite valores no negativos. El umbral interno `low_stock_threshold` conserva default 0 y valor sintético 3. La regla de publicación se especifica en el [plan técnico](14-f2.2-technical-plan.md#disponibilidad-pública-y-límites-iniciales).
 
 El [plan técnico de F2.2](14-f2.2-technical-plan.md) materializa únicamente `admin_members` y `admin_audit_events` de las entidades diferidas en este paso. `media_assets` se extenderá en F2.2.4 con metadatos de Cloudinary e identidades separadas para original restringido y copia pública cuando corresponda. Se conserva la compatibilidad con recursos sintéticos, las cuatro migraciones previas y el total objetivo de **52 entidades**. `media_asset_renditions` queda excluida.
 

@@ -4,8 +4,9 @@ set local search_path = extensions, pg_catalog;
 select plan(12);
 
 select has_schema('api');
-select ok(not exists(select 1 from pg_proc where pronamespace = 'api'::regnamespace),
-  'step A ships without permanent RPC');
+select ok(not exists(select 1 from pg_proc where pronamespace = 'api'::regnamespace
+  and proname not in ('list_products','get_product','list_categories','list_collections')),
+  'only the public catalog contracts are present');
 select is((select pg_get_userbyid(nspowner)::text from pg_namespace where nspname = 'api'),
   'postgres', 'only the migration owner manages API objects');
 select ok(has_schema_privilege('anon','api','USAGE') and has_schema_privilege('authenticated','api','USAGE')

@@ -107,12 +107,12 @@ const password = randomUUID()
 const publicClient = { key: publishable }
 const legacy = { key: anon, token: anon }
 const privileged = { key: service, token: service }
-const rpc = (name, client, profile = 'api') =>
+const rpc = (name, client, profile = 'api', body = {}) =>
   request(`/rest/v1/rpc/${name}`, {
     ...client,
     profile,
     method: 'POST',
-    body: {},
+    body,
   })
 
 async function awaitProbe(status) {
@@ -151,6 +151,111 @@ try {
   assert.equal(typeof session.body?.access_token, 'string')
   const authenticated = { key: publishable, token: session.body.access_token }
 
+  for (const client of [publicClient, legacy, authenticated, {}]) {
+    const list = await rpc('list_products', client, 'api', {
+      page_size: 1,
+      q: 'azul',
+    })
+    assert.equal(list.status, 200)
+    assert.equal(list.body.total, 1)
+    assert.deepEqual(Object.keys(list.body).sort(), [
+      'items',
+      'page',
+      'pageSize',
+      'total',
+    ])
+    assert.deepEqual(Object.keys(list.body.items[0]).sort(), [
+      'category',
+      'color',
+      'currency',
+      'featured',
+      'image',
+      'name',
+      'priceMinor',
+      'sizes',
+      'slug',
+    ])
+    assert.equal(list.body.items[0].color.slug, 'azul-marino')
+    assert.equal(
+      list.body.items[0].image.reference,
+      'demo:essential-azul-marino',
+    )
+    const detail = await rpc('get_product', client, 'api', {
+      slug: 'remera-essential',
+    })
+    assert.equal(detail.status, 200)
+    assert.deepEqual(Object.keys(detail.body).sort(), [
+      'category',
+      'collections',
+      'comparePriceMinor',
+      'currency',
+      'description',
+      'details',
+      'featured',
+      'name',
+      'photos',
+      'priceMinor',
+      'sizeGuide',
+      'slug',
+      'variants',
+    ])
+    assert.deepEqual(Object.keys(detail.body.variants[0]).sort(), [
+      'availability',
+      'color',
+      'id',
+      'priceMinor',
+      'size',
+    ])
+    assert.deepEqual(Object.keys(detail.body.photos[0]).sort(), [
+      'alt',
+      'caption',
+      'colorSlug',
+      'height',
+      'label',
+      'reference',
+      'role',
+      'sortOrder',
+      'variantId',
+      'width',
+    ])
+    assert.equal(detail.body.variants.length, 20)
+    assert.equal(detail.body.sizeGuide.measurements.length, 10)
+  }
+  for (const name of ['list_categories', 'list_collections']) {
+    assert.equal((await rpc(name, legacy)).body.total, 1)
+  }
+  assert.deepEqual(
+    await rpc('get_product', legacy, 'api', { slug: 'not-found' }),
+    {
+      status: 200,
+      body: null,
+    },
+  )
+  const malformed = await rpc('list_products', legacy, 'api', { page_size: 51 })
+  assert.equal(malformed.status, 400)
+  assert.equal(malformed.body.code, '22023')
+  assert.equal((await rpc('list_products', privileged)).status, 403)
+  assert.equal(
+    (
+      await rpc('list_products', {
+        key: publishable,
+        token: 'invalid.jwt.token',
+      })
+    ).status,
+    401,
+  )
+  assert.equal(
+    (
+      await request('/rest/v1/rpc/list_products', {
+        ...legacy,
+        profile: 'api',
+        method: 'PATCH',
+        body: {},
+      })
+    ).status,
+    405,
+  )
+
   sql(`begin;
     create function api.${probe}() returns text language sql security invoker
       set search_path = pg_catalog as $$ select 'synthetic'::text $$;
@@ -172,6 +277,13 @@ try {
   assert.equal((await rpc(hidden, {})).status, 401)
   const root = await request('/rest/v1/', { ...legacy, profile: 'api' })
   assert.equal(root.status, 200)
+  for (const name of [
+    'list_products',
+    'get_product',
+    'list_categories',
+    'list_collections',
+  ])
+    assert.ok(Object.hasOwn(root.body.paths, `/rpc/${name}`))
   assert.ok(Object.hasOwn(root.body.paths, `/rpc/${probe}`))
   assert.ok(!Object.hasOwn(root.body.paths, `/rpc/${hidden}`))
   for (const name of [hidden, 'dispatch_admin_credential']) {

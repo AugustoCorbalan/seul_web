@@ -22,6 +22,8 @@ Mantener `seul` privado y aplicar denegación por defecto, RLS y grants explíci
 
 PostgREST local permite únicamente el esquema `api`, sin esquemas adicionales en su `search_path`. El propietario de `api` es el usuario de migraciones `postgres`. `anon` y `authenticated` reciben `USAGE`, sin `CREATE` ni privilegios automáticos sobre objetos. `PUBLIC` y `service_role` carecen de acceso al esquema. Las ACL internas de Supabase se mantienen. [Frontera de API](14-f2.2-technical-plan.md#api-permisos-y-frontera-edge)
 
+Los cuatro RPC de catálogo usan un propietario dedicado `seul_catalog_reader` sin login, sin bypass de RLS y sin CREATE en `api`. Sus permisos son SELECT por columna o sobre proyecciones internas y EXECUTE sobre dos helpers de lectura. No recibe acceso a membresías ni a operaciones administrativas. Los RPC fijan `search_path=pg_catalog`, califican los objetos privados y publican campos enumerados. El navegador conserva acceso solo por EXECUTE de cada RPC.
+
 ## Autenticación y secretos
 Supabase Auth se reserva al personal administrativo invitado. TOTP es obligatorio y las operaciones sensibles requieren verificación reforzada de hasta diez minutos vinculada a usuario y sesión. El guard de ruta comunica el estado al usuario y la autorización efectiva se verifica en servidor. Las credenciales privilegiadas, secretos de Cloudinary, Mercado Pago, Correo y email quedan en servidor. Supabase Storage queda diferido para archivos privados. El catálogo usa el modelo de originales restringidos y publicación autorizada propuesto en el [plan técnico](14-f2.2-technical-plan.md#cloudinary-y-ciclo-de-vida-multimedia).
 

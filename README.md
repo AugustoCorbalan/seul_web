@@ -77,9 +77,9 @@ npm run supabase:stop
 
 SQL usa `db start`. Los perfiles de integración usan `start` con exclusiones explícitas y la misma red `seul-local`. `npm run supabase:start` es un alias de Identity. Detené el perfil activo con `npm run supabase:stop` antes de cambiar de perfil. Studio, Postgres Meta, Storage, Imgproxy, Realtime, Vector, Logflare y Pooler quedan diferidos.
 
-Kong sirve Auth en `http://127.0.0.1:54321/auth/v1`, PostgREST en `/rest/v1` y Edge en `/functions/v1/<nombre>` según el perfil. Auth tiene registro público cerrado y TOTP habilitado. Mailpit recibe el correo de Auth por la red interna y se consulta en `http://127.0.0.1:54324`. Las redirecciones locales permitidas son `http://127.0.0.1:5173/admin/accept-invitation` y `http://127.0.0.1:5173/admin/reset-password`. PostgREST expone exclusivamente `api`, inicialmente sin contratos. `seul`, `auth`, `storage`, `public` y `graphql_public` quedan fuera de esa lista.
+Kong sirve Auth en `http://127.0.0.1:54321/auth/v1`, PostgREST en `/rest/v1` y Edge en `/functions/v1/<nombre>` según el perfil. Auth tiene registro público cerrado y TOTP habilitado. Mailpit recibe el correo de Auth por la red interna y se consulta en `http://127.0.0.1:54324`. Las redirecciones locales permitidas son `http://127.0.0.1:5173/admin/accept-invitation` y `http://127.0.0.1:5173/admin/reset-password`. PostgREST expone exclusivamente `api`, con cuatro contratos de catálogo de solo lectura. `seul`, `auth`, `storage`, `public` y `graphql_public` quedan fuera de esa lista.
 
-Con la migración de `api` aplicada y el perfil API iniciado, ejecutá `node scripts/test-api-boundary-local.mjs --disposable` para comprobar exposición y grants en el entorno local desechable. La prueba usa una identidad sintética y funciones sin datos de negocio. Al finalizar, revoca el acceso y elimina los recursos creados.
+Con las migraciones aplicadas y el perfil API iniciado, ejecutá `node scripts/test-api-boundary-local.mjs --disposable` para comprobar los contratos de catálogo, la exposición y los grants en el entorno local desechable. La prueba usa el seed, una identidad sintética y dos funciones temporales. Al finalizar, revoca el acceso temporal y elimina los recursos creados. [Contratos de catálogo](docs/06-api-contracts.md#catálogo-público-local--f223-b)
 
 ### Pruebas internas de membresías
 
