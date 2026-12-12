@@ -23,6 +23,28 @@ Cada foto contiene `reference,width,height,alt,label,caption,role,sortOrder,colo
 
 Ejemplo de POST a `/rest/v1/rpc/list_products` con `{"q":"azul","sizes":["M"],"page_size":1}`. La respuesta sintética tiene `total: 1`, color `azul-marino` y referencia `demo:essential-azul-marino`. Un POST a `/rest/v1/rpc/get_product` con `{"slug":"remera-essential"}` devuelve variantes y guía en la misma respuesta. Las seis referencias opacas `demo:*` corresponden a coincidencias exactas de identificador, bucket y ruta de repositorio. El contrato no entrega esos datos físicos. F2.2.4 debe sustituir la lista por la autorización de publicación de Cloudinary antes del uso comercial.
 
+## API administrativa local · F2.2.3 C
+
+`POST /functions/v1/admin` recibe JSON de hasta 4096 bytes y un Bearer JWT de usuario. Se aceptan solo los campos de la fila elegida. `targetId` y `requestId` son UUID. `role` admite `owner`, `admin` u `operator`. Las páginas van de 1 a 1000 y `pageSize` de 1 a 50. `OPTIONS` habilita el preflight para orígenes configurados. Las respuestas de la función llevan `Cache-Control: no-store`.
+
+| `action` | Argumentos además de `action` | Autorización | Respuesta y efectos |
+|---|---|---|---|
+| `self` | — | Sesión del sujeto | `{state}` con `none`, `invited`, `inactive`, `revoked`, `mfa_required` o `recover_mfa`. Una sesión plenamente autorizada recibe además `id,role,permissions` con `state:"active"`. |
+| `members` | `page,pageSize` | Owner, sesión vigente y `aal2` | `{items,page,pageSize}` con `id,role,status,mfaStatus,invitationEmail,createdAt,activatedAt`, orden descendente por creación e ID. |
+| `audit` | `page,pageSize` | Owner, sesión vigente y `aal2` | `{items,page,pageSize}` con `id,actorId,origin,action,resourceType,resourceId,requestId,occurredAt,changes`, orden descendente por fecha e ID. |
+| `invite` | `requestId,email,role` | Owner con TOTP reciente | Registra la intención usando `requestId` como ID, aprovisiona o reconcilia Auth, vincula, emite prueba y entrega el mensaje. Devuelve `{invitationId,delivered:true}`. |
+| `resend` | `targetId` | Owner con TOTP reciente | Rota el comprobante antes de entregar. Mismo DTO que `invite`. |
+| `cancel_invitation` | `targetId,requestId` | Owner con TOTP reciente | Confirma la cancelación antes de reconciliar la limpieza en otra transacción. Devuelve `{accepted:true}`. |
+| `accept_invitation` | `targetId,requestId,proof` | Destinatario vinculado con email confirmado, TOTP y `aal2` | Consume el comprobante hexadecimal de 32 bytes y activa en la misma transacción. Devuelve `{changed}`. |
+| `change_role` | `targetId,requestId,role` | Owner con TOTP reciente | Cambio de rol sujeto a invariantes de membresía y último owner. Devuelve `{accepted:true}`. |
+| `deactivate`, `reactivate` | `targetId,requestId` | Owner con TOTP reciente | Transición de membresía, corte de sesiones y auditoría. Devuelven `{accepted:true}`. |
+| `start_recovery` | `targetId,requestId` | Otro owner con TOTP reciente | Registra recuperación, revoca sesiones y reconcilia los factores anteriores mediante GoTrue. Devuelve `{accepted:true}`. |
+| `complete_recovery` | `requestId` | Sujeto en recuperación con nueva sesión, nuevo TOTP y `aal2` | Confirma la finalización. Devuelve `{changed}`. |
+
+La ventana para acciones sensibles es de 600 segundos inclusive. Los avisos se entregan fuera de la transacción, pueden repetirse o llegar fuera de orden y solo el comprobante vigente se puede consumir. Para reintentar una mutación tras un error transitorio, reutilizar su `requestId`. La actividad de dominio y su auditoría se mantienen en PostgreSQL. Cada retorno de consulta contiene campos enumerados. Las acciones especiales de `self` informan el próximo flujo sin datos de otros integrantes.
+
+La función responde con `{error:{code}}` para argumentos inválidos (400), credenciales inválidas (401), operaciones u orígenes denegados (403), objetivo inexistente autorizado (404), método (405), conflictos (409), formato no JSON (415) o dependencia indisponible (503). El gateway puede rechazar antes de llegar a la función. La ventana TOTP, los efectos de revocación y la protección de concurrencia se verifican en PostgreSQL. La autenticidad criptográfica se verifica previamente con GoTrue.
+
 ## Contratos previstos
 
 

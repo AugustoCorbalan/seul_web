@@ -81,6 +81,8 @@ Kong sirve Auth en `http://127.0.0.1:54321/auth/v1`, PostgREST en `/rest/v1` y E
 
 Con las migraciones aplicadas y el perfil API iniciado, ejecutá `node scripts/test-api-boundary-local.mjs --disposable` para comprobar los contratos de catálogo, la exposición y los grants en el entorno local desechable. La prueba usa el seed, una identidad sintética y dos funciones temporales. Al finalizar, revoca el acceso temporal y elimina los recursos creados. [Contratos de catálogo](docs/06-api-contracts.md#catálogo-público-local--f223-b)
 
+Para la integración administrativa, usá una base local desechable sin usuarios. Aprovisioná en PostgreSQL el rol `seul_admin_edge` con LOGIN y una contraseña aleatoria desechable de 64 caracteres hexadecimales. Usá un canal protegido para establecer la contraseña, como el prompt de `\password` de psql. Configurá las variables indicadas en el plan técnico en `supabase/functions/.env`, ignorado por Git. En el perfil Edge local, PostgreSQL se alcanza como `db:5432` y Mailpit como `http://inbucket:8025`. Tras iniciar Edge, ejecutá `node scripts/test-admin-edge-local.mjs --disposable` con la contraseña disponible en `SEUL_TEST_EDGE_PASSWORD` exclusivamente para el proceso de prueba. Al finalizar, revocá LOGIN, borrá la contraseña, retirá el archivo temporal y restaurá la base desechable para limpiar las identidades sintéticas. [Frontera administrativa](docs/14-f2.2-technical-plan.md#frontera-de-edge-administrativa)
+
 ### Pruebas internas de membresías
 
 - Con el perfil SQL, ejecutá `npm run supabase:test:db` y luego `node scripts/test-admin-concurrency.mjs`. Las carreras restauran una copia del esquema en bases temporales del mismo contenedor y eliminan cada base al terminar su escenario.

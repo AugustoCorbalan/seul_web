@@ -1,0 +1,318 @@
+/* global Deno, URL, fetch, TextDecoder, Response, AbortSignal */
+import postgres from 'npm:postgres@3.4.7'
+import { createHash } from 'node:crypto'
+import {
+  verifyAdminCredential,
+  reconcileMfaRecovery,
+} from '../_shared/admin-credentials.mjs'
+import { sendAdminInvitation } from '../_shared/admin-invitation.mjs'
+
+const getEnv = (key) => Deno.env.get(key)
+const authUrl = `${getEnv('SUPABASE_URL')?.replace(/\/$/, '')}/auth/v1`
+const issuer = getEnv('SEUL_AUTH_ISSUER')
+const allowedOrigins = new Set(
+  (getEnv('SEUL_ADMIN_ORIGINS') ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+)
+const mailpit = getEnv('SEUL_LOCAL_MAILPIT_URL')
+const redirect = getEnv('SEUL_INVITATION_REDIRECT')
+const serviceKey = getEnv('SUPABASE_SERVICE_ROLE_KEY')
+const publishableKey = getEnv('SUPABASE_ANON_KEY')
+const databaseUrl = getEnv('SEUL_ADMIN_DB_URL')
+const sql =
+  databaseUrl && new URL(databaseUrl).username === 'seul_admin_edge'
+    ? postgres(databaseUrl, {
+        max: 1,
+        prepare: false,
+        connect_timeout: 5,
+        idle_timeout: 10,
+        connection: { statement_timeout: 10000, lock_timeout: 5000 },
+      })
+    : null
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+const role = new Set(['owner', 'admin', 'operator'])
+const fields = {
+  self: [],
+  members: ['page', 'pageSize'],
+  audit: ['page', 'pageSize'],
+  invite: ['requestId', 'email', 'role'],
+  resend: ['targetId'],
+  cancel_invitation: ['targetId', 'requestId'],
+  accept_invitation: ['targetId', 'requestId', 'proof'],
+  change_role: ['targetId', 'requestId', 'role'],
+  deactivate: ['targetId', 'requestId'],
+  reactivate: ['targetId', 'requestId'],
+  start_recovery: ['targetId', 'requestId'],
+  complete_recovery: ['requestId'],
+}
+
+async function readBody(request) {
+  const reader = request.body?.getReader()
+  if (!reader) throw new Error('empty')
+  const buffer = new Uint8Array(4096)
+  let length = 0
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) break
+    if (length + value.length > buffer.length) {
+      void reader.cancel().catch(() => {})
+      return null
+    }
+    buffer.set(value, length)
+    length += value.length
+  }
+  return JSON.parse(
+    new TextDecoder('utf-8', { fatal: true }).decode(
+      buffer.subarray(0, length),
+    ),
+  )
+}
+
+function valid(body) {
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    Array.isArray(body) ||
+    typeof body.action !== 'string' ||
+    !Object.hasOwn(fields, body.action)
+  )
+    return false
+  const args = fields[body.action]
+  if (Object.keys(body).length !== args.length + 1) return false
+  return args.every((key) => {
+    if (!Object.hasOwn(body, key)) return false
+    const value = body[key]
+    if (key === 'page' || key === 'pageSize')
+      return (
+        Number.isInteger(value) &&
+        value >= 1 &&
+        value <= (key === 'page' ? 1000 : 50)
+      )
+    if (typeof value !== 'string') return false
+    if (key === 'email')
+      return value.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(value)
+    if (key === 'role') return role.has(value)
+    if (key === 'proof') return /^[a-f0-9]{64}$/.test(value)
+    return uuid.test(value)
+  })
+}
+
+async function dispatch(c, operation, b) {
+  let rows
+  switch (operation) {
+    case 'self':
+      rows =
+        await sql`select seul.edge_self(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint) as data`
+      break
+    case 'members':
+      rows =
+        await sql`select seul.edge_members(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.page}::integer,${b.pageSize}::integer) as data`
+      break
+    case 'audit':
+      rows =
+        await sql`select seul.edge_audit(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.page}::integer,${b.pageSize}::integer) as data`
+      break
+    case 'invite':
+      rows =
+        await sql`select seul.edge_invite(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.requestId}::uuid,${b.requestId}::uuid,${b.email}::text,${b.role}::text) as data`
+      break
+    case 'resend':
+      rows =
+        await sql`select seul.edge_resend(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid,${b.targetId}::uuid) as data`
+      break
+    case 'cancel_invitation':
+      rows =
+        await sql`select seul.edge_cancel_invitation(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid,${b.requestId}::uuid) as data`
+      break
+    case 'reconcile_cancel':
+      rows =
+        await sql`select seul.edge_reconcile_cancel(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid,${b.requestId}::uuid) as data`
+      break
+    case 'accept_invitation':
+      rows =
+        await sql`select seul.edge_accept_invitation(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid,${b.requestId}::uuid,decode(${b.proofHash}::text,'hex')) as data`
+      break
+    case 'change_role':
+      rows =
+        await sql`select seul.edge_change_role(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid,${b.requestId}::uuid,${b.role}::text) as data`
+      break
+    case 'deactivate':
+      rows =
+        await sql`select seul.edge_deactivate(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid,${b.requestId}::uuid) as data`
+      break
+    case 'reactivate':
+      rows =
+        await sql`select seul.edge_reactivate(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid,${b.requestId}::uuid) as data`
+      break
+    case 'start_recovery':
+      rows =
+        await sql`select seul.edge_start_recovery(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid,${b.requestId}::uuid) as data`
+      break
+    case 'complete_recovery':
+      rows =
+        await sql`select seul.edge_complete_recovery(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.requestId}::uuid) as data`
+      break
+    case 'prepare_invitation':
+      rows =
+        await sql`select seul.edge_prepare_invitation(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid) as data`
+      break
+    case 'bind_invitation':
+      rows =
+        await sql`select seul.edge_bind_invitation(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid,${b.identityId}::uuid) as data`
+      break
+    case 'issue_invitation_proof':
+      rows =
+        await sql`select seul.edge_issue_invitation_proof(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint,${b.targetId}::uuid,decode(${b.proofHash}::text,'hex')) as data`
+      break
+    default:
+      throw new Error('unsupported operation')
+  }
+  return rows[0].data
+}
+
+async function deliverInvitation({ recipient, link }) {
+  // The local adapter only delivers synthetic recipients to Mailpit.
+  const response = await fetch(`${mailpit}/api/v1/send`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      From: { Email: 'seul@example.test' },
+      To: [{ Email: recipient }],
+      Subject: 'Incorporación administrativa SEÚL',
+      Text: link,
+    }),
+    redirect: 'error',
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!response.ok) throw new Error('delivery failed')
+  await response.body?.cancel()
+}
+
+async function execute(credential, body) {
+  const call = (operation, args = body) => dispatch(credential, operation, args)
+  if (body.action === 'cancel_invitation') {
+    await call('cancel_invitation')
+    await call('reconcile_cancel')
+    return { accepted: true }
+  }
+  if (body.action === 'invite' || body.action === 'resend') {
+    if (
+      !mailpit ||
+      !redirect ||
+      !serviceKey ||
+      (body.email && !/^[a-z0-9.-]+@example\.test$/i.test(body.email))
+    )
+      throw new Error('invitation delivery unavailable')
+    await call(body.action)
+    const targetId = body.targetId ?? body.requestId
+    await sendAdminInvitation({
+      authUrl,
+      invitationRedirect: redirect,
+      secretKey: serviceKey,
+      prepare: async () => {
+        const intent = await call('prepare_invitation', { targetId })
+        if (!/^[a-z0-9.-]+@example\.test$/.test(intent.recipient))
+          throw new Error('non-synthetic invite')
+        return { ...intent, id: targetId }
+      },
+      bind: (identityId) => call('bind_invitation', { targetId, identityId }),
+      issueProof: (proofHash) =>
+        call('issue_invitation_proof', { targetId, proofHash }),
+      deliver: deliverInvitation,
+    })
+    return { invitationId: targetId, delivered: true }
+  }
+  if (body.action === 'accept_invitation') {
+    const proofHash = createHash('sha256')
+      .update(`${body.targetId}:${body.proof}`)
+      .digest('hex')
+    return { changed: await call(body.action, { ...body, proofHash }) }
+  }
+  if (body.action === 'start_recovery') {
+    if (!serviceKey) throw new Error('recovery unavailable')
+    await reconcileMfaRecovery({
+      authUrl,
+      serviceKey,
+      targetId: body.targetId,
+      requestId: body.requestId,
+      listFactors: () => call(body.action),
+    })
+    return { accepted: true }
+  }
+  const result = await call(body.action)
+  if (body.action === 'complete_recovery') return { changed: result }
+  return result ?? { accepted: true }
+}
+
+Deno.serve(async (request) => {
+  const origin = request.headers.get('Origin')
+  const headers = {
+    'Cache-Control': 'no-store',
+    Vary: 'Origin',
+    'X-Content-Type-Options': 'nosniff',
+  }
+  const reply = (status, body) => Response.json(body, { status, headers })
+  const error = (status, code) => reply(status, { error: { code } })
+  if (origin) {
+    if (!allowedOrigins.has(origin)) return error(403, 'origin_denied')
+    headers['Access-Control-Allow-Origin'] = origin
+  }
+  if (request.method === 'OPTIONS')
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...headers,
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers':
+          'authorization, apikey, content-type, x-client-info',
+      },
+    })
+  if (request.method !== 'POST') {
+    headers.Allow = 'POST, OPTIONS'
+    return error(405, 'method_not_allowed')
+  }
+  if (
+    request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !==
+    'application/json'
+  )
+    return error(415, 'unsupported_media_type')
+  const token = /^Bearer ([A-Za-z0-9_.-]{1,16384})$/i.exec(
+    request.headers.get('Authorization') ?? '',
+  )?.[1]
+  if (!token) return error(401, 'invalid_credential')
+  if (!sql || !issuer || !publishableKey) return error(503, 'unavailable')
+  let credential
+  try {
+    credential = await verifyAdminCredential(token, {
+      authUrl,
+      issuer,
+      publishableKey,
+    })
+  } catch {
+    return error(401, 'invalid_credential')
+  }
+  let body
+  try {
+    body = await readBody(request)
+  } catch {
+    return error(400, 'invalid_arguments')
+  }
+  if (body === null) return error(400, 'invalid_arguments')
+  if (!valid(body)) return error(400, 'invalid_arguments')
+  for (const key of ['targetId', 'requestId'])
+    if (body[key]) body[key] = body[key].toLowerCase()
+  try {
+    return reply(200, await execute(credential, body))
+  } catch (cause) {
+    const code = cause?.code
+    if (code === '42501') return error(403, 'forbidden')
+    if (code === 'P0002') return error(404, 'not_found')
+    if (code === '22023' || code === '23514')
+      return error(400, 'invalid_arguments')
+    if (['23505', '55000', '40001', '40P01'].includes(code))
+      return error(409, 'conflict')
+    return error(503, 'unavailable')
+  }
+})
