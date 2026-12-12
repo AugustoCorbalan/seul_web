@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, execSync, spawnSync } from 'node:child_process'
 import { createHmac, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import { readAdminRequestBody } from '../supabase/functions/_shared/admin-request.mjs'
 
 const db = 'supabase_db_seul-store-local'
 const auth = 'http://127.0.0.1:54321/auth/v1'
@@ -33,6 +34,24 @@ const q = (value) => {
 }
 assert.deepEqual(process.argv.slice(2), ['--disposable'])
 assert.ok(!existsSync('supabase/.temp/project-ref'))
+const deadline = new AbortController()
+let bodyCancelled = false
+const stalledBody = new ReadableStream({
+  cancel() {
+    bodyCancelled = true
+  },
+})
+const stalled = readAdminRequestBody(
+  new Request('http://127.0.0.1/', {
+    method: 'POST',
+    body: stalledBody,
+    duplex: 'half',
+  }),
+  deadline.signal,
+)
+deadline.abort()
+assert.deepEqual(await stalled, { status: 408 })
+assert.equal(bodyCancelled, true)
 const inspected = JSON.parse(
   docker([
     'inspect',
@@ -255,8 +274,29 @@ await expect(
 )
 await expect('self', strong, 400, { subject_id: owner.id })
 await expect('self', strong, 400, {}, { raw: '{' })
+await expect('self', strong, 413, {}, { raw: ' '.repeat(4097) })
 await expect('self', strong, 405, {}, { method: 'GET' })
 await expect('self', strong, 415, {}, { type: 'text/plain' })
+const preflight = await fetch(edge, {
+  method: 'OPTIONS',
+  headers: {
+    Origin: 'http://127.0.0.1:5173',
+    'Access-Control-Request-Method': 'POST',
+    'Access-Control-Request-Headers': 'authorization, content-type',
+  },
+  signal: AbortSignal.timeout(5000),
+})
+assert.ok([200, 204].includes(preflight.status))
+assert.ok(
+  preflight.headers.get('Access-Control-Allow-Methods')?.includes('POST'),
+)
+await expect(
+  'self',
+  strong,
+  200,
+  {},
+  { headers: { Origin: 'http://127.0.0.1:5173' } },
+)
 await expect(
   'self',
   strong,
@@ -356,6 +396,7 @@ await expect('reactivate', strong, 200, {
   requestId: randomUUID(),
 })
 assert.deepEqual(await expect('self', targetStrong, 200), { state: 'revoked' })
+await expect('accept_invitation', targetStrong, 403, accept)
 const recovery = randomUUID()
 await expect('start_recovery', strong, 200, {
   targetId: invitation,
@@ -368,8 +409,21 @@ assert.deepEqual(await expect('self', afterRecovery, 200), {
 const newFactor = await enroll(afterRecovery)
 const recovered = await challenge(afterRecovery, newFactor)
 await expect('complete_recovery', recovered, 200, { requestId: recovery })
+assert.deepEqual(
+  await expect('complete_recovery', recovered, 200, { requestId: recovery }),
+  { changed: false },
+)
 assert.equal((await expect('self', recovered, 200)).state, 'active')
 await expect('audit', recovered, 403, { page: 1, pageSize: 20 })
+await expect('deactivate', strong, 200, {
+  targetId: invitation,
+  requestId: randomUUID(),
+})
+await expect('reactivate', strong, 200, {
+  targetId: invitation,
+  requestId: randomUUID(),
+})
+await expect('complete_recovery', recovered, 403, { requestId: recovery })
 
 const pending = randomUUID()
 await expect('invite', strong, 200, {
@@ -378,7 +432,13 @@ await expect('invite', strong, 200, {
   requestId: pending,
 })
 const cancellation = { targetId: pending, requestId: randomUUID() }
-await expect('cancel_invitation', strong, 200, cancellation)
+await Promise.all([
+  expect('cancel_invitation', strong, 200, cancellation),
+  expect('cancel_invitation', strong, 200, {
+    ...cancellation,
+    requestId: randomUUID(),
+  }),
+])
 await expect('cancel_invitation', strong, 200, cancellation)
 assert.equal(
   sql(`select count(*) from seul.admin_members where id=${q(pending)}`),

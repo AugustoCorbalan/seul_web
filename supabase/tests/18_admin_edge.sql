@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, pg_catalog;
-select plan(13);
+select plan(16);
 
 select ok((select not (rolinherit or rolsuper or rolbypassrls or rolcreatedb or rolcreaterole or rolreplication)
   from pg_roles where rolname='seul_admin_edge'), 'connection role cannot elevate');
@@ -18,21 +18,34 @@ select ok(has_schema_privilege('seul_admin_edge','seul','USAGE')
   'public grants baseline usage without object creation or delegation');
 -- Effective checks include ownership, PUBLIC and inherited ACLs. The separate
 -- membership check also rejects roles reachable only through SET ROLE.
-select ok(not exists(select 1 from pg_class c
+create temporary view exposed_public_relations as select c.relname from pg_class c
   where c.relnamespace='public'::regnamespace and c.relkind in ('r','p','v','m','f')
     and (has_table_privilege('seul_admin_edge',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
-      or has_any_column_privilege('seul_admin_edge',c.oid,'SELECT,INSERT,UPDATE,REFERENCES'))),
-  'no effective table or column privileges on public relations');
-select ok(not exists(select 1 from pg_class c
+      or has_any_column_privilege('seul_admin_edge',c.oid,'SELECT,INSERT,UPDATE,REFERENCES'));
+create temporary view exposed_public_sequences as select c.relname from pg_class c
   where c.relnamespace='public'::regnamespace
     and case when c.relkind='S'
       then has_sequence_privilege('seul_admin_edge',c.oid,'USAGE,SELECT,UPDATE')
-      else false end),
-  'no effective privileges on public sequences');
-select ok(not exists(select 1 from pg_proc p
+      else false end;
+create temporary view exposed_public_routines as select p.proname from pg_proc p
   where p.pronamespace='public'::regnamespace
-    and has_function_privilege('seul_admin_edge',p.oid,'EXECUTE')),
-  'no effective execute on public functions or procedures');
+    and has_function_privilege('seul_admin_edge',p.oid,'EXECUTE');
+select is((select count(*) from exposed_public_relations),0::bigint,'no effective table or column privileges on public relations');
+select is((select count(*) from exposed_public_sequences),0::bigint,'no effective privileges on public sequences');
+select is((select count(*) from exposed_public_routines),0::bigint,'no effective execute on public functions or procedures');
+
+create table public.audit_acl_column_probe(value integer);
+create sequence public.audit_acl_sequence_probe;
+create procedure public.audit_acl_routine_probe() language sql as 'select 1';
+revoke all on table public.audit_acl_column_probe from public, seul_admin_edge;
+revoke all on sequence public.audit_acl_sequence_probe from public, seul_admin_edge;
+revoke all on procedure public.audit_acl_routine_probe() from public, seul_admin_edge;
+grant select(value) on public.audit_acl_column_probe to seul_admin_edge;
+grant usage on sequence public.audit_acl_sequence_probe to public;
+grant execute on procedure public.audit_acl_routine_probe() to public;
+select ok(exists(select 1 from exposed_public_relations where relname='audit_acl_column_probe'),'detects a column-only grant');
+select ok(exists(select 1 from exposed_public_sequences where relname='audit_acl_sequence_probe'),'detects sequence usage received through PUBLIC');
+select ok(exists(select 1 from exposed_public_routines where proname='audit_acl_routine_probe'),'detects procedure execute received through PUBLIC');
 select ok(not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
   where n.nspname in ('auth','seul') and c.relkind in ('r','p','v')
     and (has_table_privilege('seul_admin_edge',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')

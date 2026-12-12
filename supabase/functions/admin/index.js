@@ -1,4 +1,4 @@
-/* global Deno, URL, fetch, TextDecoder, Response, AbortSignal */
+/* global Deno, URL, fetch, Response, AbortSignal */
 import postgres from 'npm:postgres@3.4.7'
 import { createHash } from 'node:crypto'
 import {
@@ -6,6 +6,7 @@ import {
   reconcileMfaRecovery,
 } from '../_shared/admin-credentials.mjs'
 import { sendAdminInvitation } from '../_shared/admin-invitation.mjs'
+import { readAdminRequestBody } from '../_shared/admin-request.mjs'
 
 const getEnv = (key) => Deno.env.get(key)
 const authUrl = `${getEnv('SUPABASE_URL')?.replace(/\/$/, '')}/auth/v1`
@@ -46,28 +47,6 @@ const fields = {
   reactivate: ['targetId', 'requestId'],
   start_recovery: ['targetId', 'requestId'],
   complete_recovery: ['requestId'],
-}
-
-async function readBody(request) {
-  const reader = request.body?.getReader()
-  if (!reader) throw new Error('empty')
-  const buffer = new Uint8Array(4096)
-  let length = 0
-  while (true) {
-    const { value, done } = await reader.read()
-    if (done) break
-    if (length + value.length > buffer.length) {
-      void reader.cancel().catch(() => {})
-      return null
-    }
-    buffer.set(value, length)
-    length += value.length
-  }
-  return JSON.parse(
-    new TextDecoder('utf-8', { fatal: true }).decode(
-      buffer.subarray(0, length),
-    ),
-  )
 }
 
 function valid(body) {
@@ -283,6 +262,16 @@ Deno.serve(async (request) => {
   )?.[1]
   if (!token) return error(401, 'invalid_credential')
   if (!sql || !issuer || !publishableKey) return error(503, 'unavailable')
+  let payload
+  try {
+    payload = await readAdminRequestBody(request)
+  } catch {
+    return error(400, 'invalid_arguments')
+  }
+  if (payload.status === 408) return error(408, 'request_timeout')
+  if (payload.status === 413) return error(413, 'payload_too_large')
+  const { body } = payload
+  if (!valid(body)) return error(400, 'invalid_arguments')
   let credential
   try {
     credential = await verifyAdminCredential(token, {
@@ -293,14 +282,6 @@ Deno.serve(async (request) => {
   } catch {
     return error(401, 'invalid_credential')
   }
-  let body
-  try {
-    body = await readBody(request)
-  } catch {
-    return error(400, 'invalid_arguments')
-  }
-  if (body === null) return error(400, 'invalid_arguments')
-  if (!valid(body)) return error(400, 'invalid_arguments')
   for (const key of ['targetId', 'requestId'])
     if (body[key]) body[key] = body[key].toLowerCase()
   try {

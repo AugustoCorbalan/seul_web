@@ -25,7 +25,7 @@ Ejemplo de POST a `/rest/v1/rpc/list_products` con `{"q":"azul","sizes":["M"],"p
 
 ## API administrativa local · F2.2.3 C
 
-`POST /functions/v1/admin` recibe JSON de hasta 4096 bytes y un Bearer JWT de usuario. Se aceptan solo los campos de la fila elegida. `targetId` y `requestId` son UUID. `role` admite `owner`, `admin` u `operator`. Las páginas van de 1 a 1000 y `pageSize` de 1 a 50. `OPTIONS` habilita el preflight para orígenes configurados. Las respuestas de la función llevan `Cache-Control: no-store`.
+`POST /functions/v1/admin` recibe JSON de hasta 4096 bytes y un Bearer JWT de usuario. Edge limita a cinco segundos la lectura del cuerpo que recibe y valida sus argumentos antes de consultar GoTrue. Se aceptan solo los campos de la fila elegida. `targetId` y `requestId` son UUID. `role` admite `owner`, `admin` u `operator`. Las páginas van de 1 a 1000 y `pageSize` de 1 a 50. `OPTIONS` habilita el preflight para orígenes configurados. Las respuestas de la función llevan `Cache-Control: no-store`.
 
 | `action` | Argumentos además de `action` | Autorización | Respuesta y efectos |
 |---|---|---|---|
@@ -43,7 +43,7 @@ Ejemplo de POST a `/rest/v1/rpc/list_products` con `{"q":"azul","sizes":["M"],"p
 
 La ventana para acciones sensibles es de 600 segundos inclusive. Los avisos se entregan fuera de la transacción, pueden repetirse o llegar fuera de orden y solo el comprobante vigente se puede consumir. Para reintentar una mutación tras un error transitorio, reutilizar su `requestId`. La actividad de dominio y su auditoría se mantienen en PostgreSQL. Cada retorno de consulta contiene campos enumerados. Las acciones especiales de `self` informan el próximo flujo sin datos de otros integrantes.
 
-La función responde con `{error:{code}}` para argumentos inválidos (400), credenciales inválidas (401), operaciones u orígenes denegados (403), objetivo inexistente autorizado (404), método (405), conflictos (409), formato no JSON (415) o dependencia indisponible (503). El gateway puede rechazar antes de llegar a la función. La ventana TOTP, los efectos de revocación y la protección de concurrencia se verifican en PostgreSQL. La autenticidad criptográfica se verifica previamente con GoTrue.
+La función responde con `{error:{code}}` para argumentos inválidos (400), credenciales inválidas (401), operaciones u orígenes denegados (403), objetivo inexistente autorizado (404), método (405), plazo de lectura vencido (408), conflictos (409), tamaño excedido (413), formato no JSON (415) o dependencia indisponible (503). El gateway puede rechazar antes de llegar a la función. La ventana TOTP, los efectos de revocación y la protección de concurrencia se verifican en PostgreSQL. La autenticidad criptográfica se verifica previamente con GoTrue.
 
 ## Contratos previstos
 
