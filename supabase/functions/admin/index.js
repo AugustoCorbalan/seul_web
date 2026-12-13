@@ -11,6 +11,7 @@ import {
   lookupCloudinaryOriginal,
   lookupSyntheticOriginal,
 } from '../_shared/media-confirmation.mjs'
+import { publishSyntheticCopy } from '../_shared/media-publication.mjs'
 import {
   mediaFixtureRevision,
   signMediaFixture,
@@ -57,6 +58,7 @@ const fields = {
   complete_recovery: ['requestId'],
   authorize_media_upload: ['requestId'],
   confirm_media_upload: ['intentId'],
+  publish_media: ['intentId'],
 }
 
 function valid(body) {
@@ -295,6 +297,35 @@ Deno.serve(async (request) => {
   for (const key of ['targetId', 'requestId', 'intentId'])
     if (body[key]) body[key] = body[key].toLowerCase()
   try {
+    if (body.action === 'publish_media') {
+      if (!mediaFixtureRevision(getEnv('SEUL_MEDIA_SIGNING_FIXTURE'), issuer))
+        return error(503, 'media_publication_unavailable')
+      const { subject, session, aal, expiresAt } = credential
+      const { intentId } = body
+      const [{ data: target }] =
+        await sql`select seul.edge_prepare_media_publication(${subject}::uuid,${session}::uuid,${aal}::text,${expiresAt}::bigint,${intentId}::uuid) as data`
+      if (target.state === 'published')
+        return reply(200, { intentId, state: target.state })
+      const result = publishSyntheticCopy(target)
+      if (result.state !== 'observed')
+        return error(502, 'media_provider_inconsistent')
+      const {
+        account,
+        publicId,
+        assetId,
+        version,
+        resourceType,
+        deliveryType,
+        format,
+        bytes,
+        width,
+        height,
+        source,
+      } = result.evidence
+      const [{ data: state }] =
+        await sql`select seul.edge_finish_media_publication(${subject}::uuid,${session}::uuid,${aal}::text,${expiresAt}::bigint,${intentId}::uuid,${target.token}::uuid,${account}::text,${publicId}::text,${assetId}::text,${version}::bigint,${resourceType}::text,${deliveryType}::text,${format}::text,${bytes}::bigint,${width}::integer,${height}::integer,${source}::text) as data`
+      return reply(200, { intentId, state })
+    }
     if (body.action === 'confirm_media_upload') {
       const { subject, session, aal, expiresAt } = credential
       const { intentId } = body

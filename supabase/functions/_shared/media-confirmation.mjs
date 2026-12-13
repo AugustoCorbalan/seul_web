@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 const accountName = /^[a-z][a-z0-9-]{1,127}$/
 const originalName = /^seul\/original\/[a-f0-9]{32}$/
 
-async function readProviderJson(response) {
+export async function readProviderJson(response) {
   if (!response.body) throw new SyntaxError('provider body missing')
   const reader = response.body.getReader()
   const chunks = []

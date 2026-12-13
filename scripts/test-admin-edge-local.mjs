@@ -391,6 +391,94 @@ if (process.env.SEUL_TEST_MEDIA_SIGNING === '1') {
     ),
     'first',
   )
+  const publication = 'publish_media'
+  await expect(publication, weak, 403, { intentId })
+  await expect(publication, strong, 400, { intentId, publicId: 'foreign' })
+  const claim = `select seul.edge_prepare_media_publication(${q(owner.id)},${q(tokenClaims.session_id)},'aal2',${Number(tokenClaims.exp)},${q(second.id)})`
+  sql(`update seul.media_assets set reconcile_phase='complete',reconcile_next_at=null,
+    reconcile_first_completed_at=signature_issued_at+interval '2 hours',
+    reconcile_final_completed_at=signature_issued_at+interval '24 hours'
+    where provider_account='seul-media-fixture'`)
+  const drain = spawn(
+    'docker',
+    [
+      'exec',
+      '-i',
+      db,
+      'psql',
+      '-XqAt',
+      '-U',
+      'postgres',
+      '-v',
+      'ON_ERROR_STOP=1',
+    ],
+    { stdio: ['pipe', 'pipe', 'inherit'] },
+  )
+  const drainClosed = new Promise((resolve, reject) => {
+    drain.on('error', reject)
+    drain.on('close', resolve)
+  })
+  let drained = false
+  drain.stdout.on('data', (data) => {
+    if (data.toString().includes('job_drained')) drained = true
+  })
+  let competingClaims
+  try {
+    drain.stdin.write(
+      "begin; set idle_in_transaction_session_timeout='15s'; select seul.tick_media_signing_fixture(); select 'job_drained';\n",
+    )
+    for (let i = 0; i < 50 && !drained; i++) await delay(40)
+    assert.ok(drained)
+    const waitingClaim = runIssue(secondKey, claim)
+    let waitingForCron = false
+    for (let i = 0; i < 50 && !waitingForCron; i++) {
+      waitingForCron =
+        sql(
+          "select exists(select 1 from pg_stat_activity where application_name='media-signing-test' and cardinality(pg_blocking_pids(pid))>0)",
+        ) === 't'
+      if (!waitingForCron) await delay(40)
+    }
+    assert.ok(waitingForCron, 'publication waits for the scheduler drain')
+    const otherClaim = runIssue(secondKey, claim)
+    drain.stdin.end('commit;\n')
+    assert.equal(await drainClosed, 0)
+    competingClaims = await Promise.all([waitingClaim, otherClaim])
+  } finally {
+    drain.stdin.destroy()
+    await drainClosed
+  }
+  assert.equal(competingClaims.filter(({ code }) => code === 0).length, 1)
+  assert.equal(
+    competingClaims.filter(({ errors }) => /55000:/.test(errors)).length,
+    1,
+  )
+  await expect(publication, strong, 409, { intentId: second.id })
+  assert.deepEqual(await expect(publication, strong, 200, { intentId }), {
+    intentId,
+    state: 'published',
+  })
+  assert.deepEqual(await expect(publication, strong, 200, { intentId }), {
+    intentId,
+    state: 'published',
+  })
+  assert.equal(
+    sql(
+      `select count(*) from seul.admin_audit_events where resource_id=${q(intentId)} and action='publish_media'`,
+    ),
+    '1',
+  )
+  assert.equal(
+    sql(
+      `select count(*) from seul.media_assets where id=${q(intentId)} and original_asset_id <> commercial_asset_id and reconcile_phase='complete' and publish_reconcile_next_at is null`,
+    ),
+    '1',
+  )
+  assert.equal(
+    sql(
+      "select count(*) from cron.job where jobname='seul-media-signing-fixture' and active",
+    ),
+    '1',
+  )
   // A different server-side revision must not rewrite the first intent.
   sql(Array.from({ length: 27 }, () => issue(randomUUID())).join(';'))
   const quota = await Promise.all([
@@ -475,6 +563,19 @@ if (process.env.SEUL_TEST_MEDIA_SIGNING === '1') {
   )
   await expect(mediaAction, alternateStrong, 403, { requestId: randomUUID() })
   sql(`delete from auth.sessions where user_id=${q(owner.id)}`)
+  const reservedCopy = JSON.parse(
+    competingClaims.find(({ code }) => code === 0).output,
+  )
+  const revokedFinish = await runIssue(
+    secondKey,
+    `select seul.edge_finish_media_publication(${q(owner.id)},${q(tokenClaims.session_id)},'aal2',${Number(tokenClaims.exp)},${q(second.id)},${q(reservedCopy.token)},'seul-media-fixture','${reservedCopy.publicId}','${'c'.repeat(32)}',1,'image','upload','jpg',2000,100,100,'${evidence.assetId}_1')`,
+  )
+  assert.match(revokedFinish.errors, /42501:/)
+  assert.equal(
+    sql(`select count(*) from seul.media_assets where id=${q(second.id)}
+    and lifecycle_state='publish_pending' and publish_reconcile_next_at is not null and published_at is null`),
+    '1',
+  )
   assert.ok(
     [401, 403].includes(
       (await invoke(mediaAction, strong, { requestId })).status,
