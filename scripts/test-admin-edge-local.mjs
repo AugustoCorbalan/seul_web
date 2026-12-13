@@ -4,6 +4,7 @@ import { createHmac, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { readAdminRequestBody } from '../supabase/functions/_shared/admin-request.mjs'
+import { lookupSyntheticOriginal } from '../supabase/functions/_shared/media-confirmation.mjs'
 
 const db = 'supabase_db_seul-store-local'
 const auth = 'http://127.0.0.1:54321/auth/v1'
@@ -336,11 +337,61 @@ if (process.env.SEUL_TEST_MEDIA_SIGNING === '1') {
     JSON.parse(simultaneous[0].output),
     JSON.parse(simultaneous[1].output),
   )
-  // A different server-side revision must not rewrite the first intent.
   assert.equal(
     JSON.parse((await runIssue(requestId)).output).preset,
     'fixture-preset-v1',
   )
+  const confirmation = 'confirm_media_upload'
+  const intentId = replies[0].intentId
+  await expect(confirmation, weak, 403, { intentId })
+  await expect(confirmation, strong, 400, { intentId, width: 100 })
+  const response = await expect(confirmation, strong, 200, { intentId })
+  assert.deepEqual(response, { intentId, state: 'verified' })
+  assert.deepEqual(
+    await expect(confirmation, strong, 200, { intentId }),
+    response,
+  )
+  const second = JSON.parse(simultaneous[0].output)
+  const { evidence } = lookupSyntheticOriginal(second, 'valid')
+  const finish = (
+    assetId = evidence.assetId,
+    expiry = Number(tokenClaims.exp),
+  ) =>
+    `select seul.edge_finish_media_confirmation(${q(owner.id)},${q(tokenClaims.session_id)},'aal2',${expiry},${q(second.id)},'seul-media-fixture','${second.publicId}','${assetId}',1,'image','authenticated','jpg',4000,100,100)`
+  const expiry = Math.floor(Date.now() / 1000) + 4
+  const preparation = `select seul.edge_prepare_media_confirmation(${q(owner.id)},${q(tokenClaims.session_id)},'aal2',${expiry},${q(second.id)})`
+  assert.equal((await runIssue(secondKey, preparation)).code, 0)
+  await delay(Math.max(0, expiry * 1000 - Date.now() + 50))
+  assert.match(
+    (await runIssue(secondKey, finish(evidence.assetId, expiry))).errors,
+    /42501:/,
+  )
+  const confirmations = await Promise.all([
+    runIssue(secondKey, `begin; ${finish()}; select pg_sleep(0.5); commit`),
+    runIssue(secondKey, finish()),
+  ])
+  assert.ok(
+    confirmations.every(
+      ({ code, output }) => code === 0 && output.trim() === 'verified',
+    ),
+  )
+  assert.match(
+    (await runIssue(secondKey, finish('e'.repeat(32)))).errors,
+    /55000:/,
+  )
+  assert.equal(
+    sql(
+      `select count(*) from seul.admin_audit_events where resource_id=${q(second.id)} and action='confirm_media_upload'`,
+    ),
+    '1',
+  )
+  assert.equal(
+    sql(
+      `select reconcile_phase from seul.media_assets where id=${q(second.id)}`,
+    ),
+    'first',
+  )
+  // A different server-side revision must not rewrite the first intent.
   sql(Array.from({ length: 27 }, () => issue(randomUUID())).join(';'))
   const quota = await Promise.all([
     runIssue(randomUUID()),

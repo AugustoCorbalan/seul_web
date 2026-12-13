@@ -8,6 +8,10 @@ import {
 import { sendAdminInvitation } from '../_shared/admin-invitation.mjs'
 import { readAdminRequestBody } from '../_shared/admin-request.mjs'
 import {
+  lookupCloudinaryOriginal,
+  lookupSyntheticOriginal,
+} from '../_shared/media-confirmation.mjs'
+import {
   mediaFixtureRevision,
   signMediaFixture,
 } from '../_shared/media-signing-fixture.mjs'
@@ -52,6 +56,7 @@ const fields = {
   start_recovery: ['targetId', 'requestId'],
   complete_recovery: ['requestId'],
   authorize_media_upload: ['requestId'],
+  confirm_media_upload: ['intentId'],
 }
 
 function valid(body) {
@@ -287,9 +292,51 @@ Deno.serve(async (request) => {
   } catch {
     return error(401, 'invalid_credential')
   }
-  for (const key of ['targetId', 'requestId'])
+  for (const key of ['targetId', 'requestId', 'intentId'])
     if (body[key]) body[key] = body[key].toLowerCase()
   try {
+    if (body.action === 'confirm_media_upload') {
+      const { subject, session, aal, expiresAt } = credential
+      const { intentId } = body
+      const [{ data: destination }] =
+        await sql`select seul.edge_prepare_media_confirmation(${subject}::uuid,${session}::uuid,${aal}::text,${expiresAt}::bigint,${intentId}::uuid) as data`
+      if (destination.state === 'rejected') return error(422, 'media_invalid')
+      const observed =
+        destination.account === 'seul-media-fixture'
+          ? mediaFixtureRevision(getEnv('SEUL_MEDIA_SIGNING_FIXTURE'), issuer)
+            ? lookupSyntheticOriginal(
+                destination,
+                getEnv('SEUL_MEDIA_CONFIRMATION_FIXTURE') ?? 'valid',
+              )
+            : { state: 'unavailable' }
+          : await lookupCloudinaryOriginal(destination, {
+              account: getEnv('SEUL_MEDIA_CLOUD_NAME'),
+              key: getEnv('SEUL_MEDIA_CLOUD_API_KEY'),
+              secret: getEnv('SEUL_MEDIA_CLOUD_API_SECRET'),
+            })
+      if (observed.state === 'not_found') return error(404, 'media_not_found')
+      if (observed.state === 'unavailable')
+        return error(503, 'media_provider_unavailable')
+      if (observed.state !== 'observed')
+        return error(502, 'media_provider_inconsistent')
+      const {
+        account,
+        publicId,
+        assetId,
+        version,
+        resourceType,
+        deliveryType,
+        format,
+        bytes,
+        width,
+        height,
+      } = observed.evidence
+      const [{ data: state }] =
+        await sql`select seul.edge_finish_media_confirmation(${subject}::uuid,${session}::uuid,${aal}::text,${expiresAt}::bigint,${intentId}::uuid,${account}::text,${publicId}::text,${assetId}::text,${version}::bigint,${resourceType}::text,${deliveryType}::text,${format}::text,${bytes}::bigint,${width}::bigint,${height}::bigint) as data`
+      return state === 'verified'
+        ? reply(200, { intentId, state })
+        : error(422, 'media_invalid')
+    }
     if (body.action === 'authorize_media_upload') {
       const revision = mediaFixtureRevision(
         getEnv('SEUL_MEDIA_SIGNING_FIXTURE'),
@@ -303,6 +350,8 @@ Deno.serve(async (request) => {
     return reply(200, await execute(credential, body))
   } catch (cause) {
     const code = cause?.code
+    if (code === 'P0410') return error(410, 'media_intent_expired')
+    if (code === 'P0502') return error(502, 'media_provider_inconsistent')
     if (code === 'P0429') return error(429, 'media_quota_exceeded')
     if (code === '42501') return error(403, 'forbidden')
     if (code === 'P0002') return error(404, 'not_found')
