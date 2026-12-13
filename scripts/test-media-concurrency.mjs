@@ -159,9 +159,9 @@ try {
       'insert into seul.media_assets(id,provider,provider_account,lifecycle_state,original_public_id,' +
       'issued_by,issuance_key,signing_protocol,signing_key_ref,signing_algorithm,signing_preset,' +
       'signature_issued_at,signature_expires_at,intent_expires_at,reconcile_phase,reconcile_next_at,reconcile_attempts) values ' +
-      [2, 3, 4, 5].map((n) => '(' + reserve(n) + ')').join(',') +
+      [2, 3, 4, 5, 6, 7].map((n) => '(' + reserve(n) + ')').join(',') +
       ';' +
-      [2, 3, 4].map((n) => verify(n, String(n).repeat(32))).join(';'),
+      [2, 3, 4, 6, 7].map((n) => verify(n, String(n).repeat(32))).join(';'),
   )
   await compete(
     'insert into seul.product_images(product_id,media_asset_id,alt) select id,' +
@@ -197,7 +197,7 @@ try {
       'b'.repeat(32) +
       "',commercial_asset_id='" +
       shared +
-      "',commercial_version=1,commercial_format='png',commercial_bytes=100,commercial_width=5,commercial_height=5,commercial_verified_at=" +
+      "',publish_reconcile_next_at=now(),commercial_version=1,commercial_format='png',commercial_bytes=100,commercial_width=5,commercial_height=5,commercial_verified_at=" +
       issued +
       ' where id=' +
       id(4),
@@ -212,6 +212,28 @@ try {
     't',
   )
   console.log('ok - concurrent original and copy cannot share an Asset ID')
+
+  const reservePublication = (n) =>
+    "update seul.media_assets set lifecycle_state='publish_pending',commercial_public_id='seul/commercial/" +
+    String(n).repeat(32) +
+    "',publish_reconcile_next_at=now(),publish_execution_token=gen_random_uuid()," +
+    "publish_lease_until=now()+interval '90 seconds' where id=" +
+    id(n)
+  const reserveDeletion = (n) =>
+    "update seul.media_assets set lifecycle_state='delete_pending',delete_requested_at=now()," +
+    "delete_next_at=now()+interval '5 minutes' where id=" +
+    id(n)
+  await compete(reservePublication(6), reserveDeletion(6), '23514')
+  await compete(reserveDeletion(7), reservePublication(7), '23514')
+  assert.equal(
+    sql('select lifecycle_state from seul.media_assets where id=' + id(6)),
+    'publish_pending',
+  )
+  assert.equal(
+    sql('select lifecycle_state from seul.media_assets where id=' + id(7)),
+    'delete_pending',
+  )
+  console.log('ok - publication and deletion reservations cannot win together')
 } finally {
   sql('drop database ' + database + ' with (force)', 'postgres')
 }

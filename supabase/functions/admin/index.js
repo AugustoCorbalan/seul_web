@@ -12,6 +12,7 @@ import {
   lookupSyntheticOriginal,
 } from '../_shared/media-confirmation.mjs'
 import { publishSyntheticCopy } from '../_shared/media-publication.mjs'
+import { deleteSyntheticMedia } from '../_shared/media-deletion.mjs'
 import {
   mediaFixtureRevision,
   signMediaFixture,
@@ -59,6 +60,7 @@ const fields = {
   authorize_media_upload: ['requestId'],
   confirm_media_upload: ['intentId'],
   publish_media: ['intentId'],
+  delete_media: ['intentId'],
 }
 
 function valid(body) {
@@ -297,6 +299,20 @@ Deno.serve(async (request) => {
   for (const key of ['targetId', 'requestId', 'intentId'])
     if (body[key]) body[key] = body[key].toLowerCase()
   try {
+    if (body.action === 'delete_media') {
+      if (!mediaFixtureRevision(getEnv('SEUL_MEDIA_SIGNING_FIXTURE'), issuer))
+        return error(503, 'media_deletion_unavailable')
+      const { subject, session, aal, totpAt, expiresAt } = credential
+      const { intentId } = body
+      const [{ data: target }] =
+        await sql`select seul.edge_prepare_media_deletion(${subject}::uuid,${session}::uuid,${aal}::text,${totpAt}::bigint,${expiresAt}::bigint,${intentId}::uuid) as data`
+      if (target.state === 'deleted')
+        return reply(200, { intentId, state: 'deleted' })
+      const { originalAbsent, commercialAbsent } = deleteSyntheticMedia(target)
+      const [{ data: state }] =
+        await sql`select seul.edge_finish_media_deletion(${intentId}::uuid,${target.token}::uuid,${originalAbsent}::boolean,${commercialAbsent}::boolean) as data`
+      return reply(state === 'deleted' ? 200 : 202, { intentId, state })
+    }
     if (body.action === 'publish_media') {
       if (!mediaFixtureRevision(getEnv('SEUL_MEDIA_SIGNING_FIXTURE'), issuer))
         return error(503, 'media_publication_unavailable')

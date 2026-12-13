@@ -562,6 +562,24 @@ if (process.env.SEUL_TEST_MEDIA_SIGNING === '1') {
     `update seul.admin_members set role='admin',status='inactive',deactivated_at=now() where auth_user_id=${q(alternate.id)}`,
   )
   await expect(mediaAction, alternateStrong, 403, { requestId: randomUUID() })
+  await expect('delete_media', weak, 403, { intentId })
+  await expect('delete_media', strong, 409, { intentId: second.id })
+  assert.deepEqual(await expect('delete_media', strong, 200, { intentId }), {
+    intentId,
+    state: 'deleted',
+  })
+  await expect('publish_media', strong, 409, { intentId })
+  assert.deepEqual(await expect('delete_media', strong, 200, { intentId }), {
+    intentId,
+    state: 'deleted',
+  })
+  assert.equal(
+    sql(`select count(*) from seul.media_assets where id=${q(intentId)}
+    and original_public_id is not null and commercial_public_id is not null
+    and original_absent_at is not null and commercial_absent_at is not null
+    and delete_next_at is null`),
+    '1',
+  )
   sql(`delete from auth.sessions where user_id=${q(owner.id)}`)
   const reservedCopy = JSON.parse(
     competingClaims.find(({ code }) => code === 0).output,
