@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { execFileSync, execSync, spawnSync } from 'node:child_process'
+import { execFileSync, execSync, spawn, spawnSync } from 'node:child_process'
 import { createHmac, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import { setTimeout as delay } from 'node:timers/promises'
 import { readAdminRequestBody } from '../supabase/functions/_shared/admin-request.mjs'
 
 const db = 'supabase_db_seul-store-local'
@@ -251,6 +252,189 @@ assert.deepEqual(await expect('self', strong, 200), {
   permissions: ['members:read', 'audit:read', 'members:manage'],
 })
 await expect('self', { access_token: strong.access_token + 'x' }, 401)
+const mediaAction = 'authorize_media_upload'
+if (process.env.SEUL_TEST_MEDIA_SIGNING === '1') {
+  sql('create extension if not exists pg_cron')
+  const requestId = randomUUID()
+  await expect(mediaAction, null, 401, { requestId })
+  await expect(mediaAction, weak, 403, { requestId })
+  await expect(mediaAction, strong, 400, {
+    requestId,
+    publicId: 'client-chosen',
+  })
+  const replies = await Promise.all(
+    Array.from({ length: 2 }, () =>
+      expect(mediaAction, strong, 200, { requestId }),
+    ),
+  )
+  assert.ok(
+    JSON.stringify(replies[0]) === JSON.stringify(replies[1]),
+    'HTTP replay returns the same packet',
+  )
+  assert.equal(replies[0].mode, 'synthetic')
+  assert.equal(replies[0].endpoint, 'https://media-upload.invalid/image/upload')
+  assert.equal(
+    sql(
+      `select count(*) from seul.media_assets where issuance_key=${q(requestId)}`,
+    ),
+    '1',
+  )
+  assert.equal(
+    sql(
+      `select count(*) from seul.admin_audit_events where request_id=${q(requestId)}`,
+    ),
+    '1',
+  )
+  assert.equal(
+    sql(
+      "select count(*) from cron.job where jobname='seul-media-signing-fixture' and active",
+    ),
+    '1',
+  )
+
+  const tokenClaims = JSON.parse(
+    Buffer.from(strong.access_token.split('.')[1], 'base64url'),
+  )
+  const issue = (key) =>
+    `select seul.edge_issue_media_fixture(${q(owner.id)},${q(tokenClaims.session_id)},'aal2',${Number(tokenClaims.exp)},${q(key)},'v2')`
+  // These commands use independent psql connections and the real dedicated role.
+  const runIssue = (key, statement = issue(key)) =>
+    new Promise((resolve, reject) => {
+      const child = spawn(
+        'docker',
+        [
+          'exec',
+          '-i',
+          db,
+          'sh',
+          '-c',
+          'read -r PGPASSWORD; export PGPASSWORD; exec psql -h 127.0.0.1 -U seul_admin_edge -d postgres -XqAt -v ON_ERROR_STOP=1 -v VERBOSITY=verbose',
+        ],
+        { stdio: ['pipe', 'pipe', 'pipe'] },
+      )
+      let output = ''
+      let errors = ''
+      child.stdout.on('data', (data) => {
+        output += data
+      })
+      child.stderr.on('data', (data) => {
+        errors += data
+      })
+      child.on('error', reject)
+      child.on('close', (code) => resolve({ code, output, errors }))
+      child.stdin.end(
+        `${password}\nset statement_timeout='10s'; set application_name='media-signing-test'; ${statement};\n`,
+      )
+    })
+  const secondKey = randomUUID()
+  const simultaneous = await Promise.all([
+    runIssue(secondKey),
+    runIssue(secondKey),
+  ])
+  assert.ok(simultaneous.every(({ code }) => code === 0))
+  assert.deepEqual(
+    JSON.parse(simultaneous[0].output),
+    JSON.parse(simultaneous[1].output),
+  )
+  // A different server-side revision must not rewrite the first intent.
+  assert.equal(
+    JSON.parse((await runIssue(requestId)).output).preset,
+    'fixture-preset-v1',
+  )
+  sql(Array.from({ length: 27 }, () => issue(randomUUID())).join(';'))
+  const quota = await Promise.all([
+    runIssue(randomUUID()),
+    runIssue(randomUUID()),
+  ])
+  assert.equal(quota.filter(({ code }) => code === 0).length, 1)
+  assert.equal(
+    quota.filter(({ errors }) => errors.includes('P0429:')).length,
+    1,
+  )
+  assert.equal(
+    sql(`select count(*) from seul.media_assets where issued_by=${q(ownerId)}`),
+    '30',
+  )
+  await expect(mediaAction, strong, 429, { requestId: randomUUID() })
+
+  const alternate = await account()
+  const setup = await login(alternate)
+  const alternateStrong = await challenge(setup, await enroll(setup))
+  sql(
+    `insert into seul.admin_members(auth_user_id,role,status,activated_at) values (${q(alternate.id)},'admin','active',now())`,
+  )
+  await expect(mediaAction, alternateStrong, 200, { requestId: randomUUID() })
+  const alternateClaims = JSON.parse(
+    Buffer.from(alternateStrong.access_token.split('.')[1], 'base64url'),
+  )
+  const actorChange = spawn(
+    'docker',
+    [
+      'exec',
+      '-i',
+      db,
+      'psql',
+      '-XqAt',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-U',
+      'postgres',
+    ],
+    {
+      stdio: ['pipe', 'pipe', 'inherit'],
+    },
+  )
+  const actorChangeResult = new Promise((resolve, reject) => {
+    actorChange.on('error', reject)
+    actorChange.on('close', resolve)
+  })
+  let locked = false
+  actorChange.stdout.on('data', (data) => {
+    if (data.toString().includes('role_lock_held')) locked = true
+  })
+  try {
+    actorChange.stdin.write(
+      `begin; set idle_in_transaction_session_timeout='15s'; select seul.lock_admin_lifecycle(); update seul.admin_members set role='operator' where auth_user_id=${q(alternate.id)}; select 'role_lock_held';\n`,
+    )
+    for (let i = 0; i < 100 && !locked; i++) await delay(40)
+    assert.ok(locked, 'role change holds the shared lifecycle lock')
+    const waiting = runIssue(
+      randomUUID(),
+      `select seul.edge_issue_media_fixture(${q(alternate.id)},${q(alternateClaims.session_id)},'aal2',${Number(alternateClaims.exp)},${q(randomUUID())},'v1')`,
+    )
+    let blocked = false
+    for (let i = 0; i < 30 && !blocked; i++) {
+      blocked =
+        sql(
+          "select exists(select 1 from pg_stat_activity where application_name='media-signing-test' and cardinality(pg_blocking_pids(pid))>0)",
+        ) === 't'
+      if (!blocked) await delay(40)
+    }
+    assert.ok(blocked, 'signing waits for role change before authorization')
+    actorChange.stdin.end('commit;\n')
+    assert.equal(await actorChangeResult, 0)
+    assert.match((await waiting).errors, /42501:/)
+  } finally {
+    actorChange.stdin.destroy()
+    await actorChangeResult
+  }
+  await expect(mediaAction, alternateStrong, 403, { requestId: randomUUID() })
+  sql(
+    `update seul.admin_members set role='admin',status='inactive',deactivated_at=now() where auth_user_id=${q(alternate.id)}`,
+  )
+  await expect(mediaAction, alternateStrong, 403, { requestId: randomUUID() })
+  sql(`delete from auth.sessions where user_id=${q(owner.id)}`)
+  assert.ok(
+    [401, 403].includes(
+      (await invoke(mediaAction, strong, { requestId })).status,
+    ),
+  )
+  console.log(
+    'Media signing: HTTP, replay, independent sessions, quota and revocation passed',
+  )
+  process.exit(0)
+}
+await expect(mediaAction, strong, 503, { requestId: randomUUID() })
 const legacySigningKey = inspected[2].Config.Env.find((entry) =>
   entry.startsWith('GOTRUE_JWT_SECRET='),
 )?.slice('GOTRUE_JWT_SECRET='.length)

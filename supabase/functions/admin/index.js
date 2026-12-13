@@ -7,6 +7,10 @@ import {
 } from '../_shared/admin-credentials.mjs'
 import { sendAdminInvitation } from '../_shared/admin-invitation.mjs'
 import { readAdminRequestBody } from '../_shared/admin-request.mjs'
+import {
+  mediaFixtureRevision,
+  signMediaFixture,
+} from '../_shared/media-signing-fixture.mjs'
 
 const getEnv = (key) => Deno.env.get(key)
 const authUrl = `${getEnv('SUPABASE_URL')?.replace(/\/$/, '')}/auth/v1`
@@ -47,6 +51,7 @@ const fields = {
   reactivate: ['targetId', 'requestId'],
   start_recovery: ['targetId', 'requestId'],
   complete_recovery: ['requestId'],
+  authorize_media_upload: ['requestId'],
 }
 
 function valid(body) {
@@ -285,9 +290,20 @@ Deno.serve(async (request) => {
   for (const key of ['targetId', 'requestId'])
     if (body[key]) body[key] = body[key].toLowerCase()
   try {
+    if (body.action === 'authorize_media_upload') {
+      const revision = mediaFixtureRevision(
+        getEnv('SEUL_MEDIA_SIGNING_FIXTURE'),
+        issuer,
+      )
+      if (!revision) return error(503, 'unavailable')
+      const [{ data }] =
+        await sql`select seul.edge_issue_media_fixture(${credential.subject}::uuid,${credential.session}::uuid,${credential.aal}::text,${credential.expiresAt}::bigint,${body.requestId}::uuid,${revision}::text) as data`
+      return reply(200, signMediaFixture(data, credential.expiresAt))
+    }
     return reply(200, await execute(credential, body))
   } catch (cause) {
     const code = cause?.code
+    if (code === 'P0429') return error(429, 'media_quota_exceeded')
     if (code === '42501') return error(403, 'forbidden')
     if (code === 'P0002') return error(404, 'not_found')
     if (code === '22023' || code === '23514')
