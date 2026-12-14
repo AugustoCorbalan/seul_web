@@ -5,6 +5,7 @@ import {
   PlaceholderPage,
 } from '../../components/shared/PlaceholderPage'
 import { CatalogPage } from '../../features/catalog/CatalogPage'
+import { AdminBoundary } from '../../features/adminAuth/AdminBoundary'
 import { CartPage } from '../../features/cart/CartPage'
 import { CheckoutPage } from '../../features/checkout/CheckoutPage'
 import { HomePage } from '../../features/home/HomePage'
@@ -58,15 +59,23 @@ export function AppRoutes() {
         ))}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<AdminPage title={adminNavigation[0].title} />} />
-        {adminNavigation.slice(1).map(({ to, title }) => (
-          <Route key={to} path={to} element={<AdminPage title={title} />} />
-        ))}
-        <Route
-          path="*"
-          element={<AdminPage title="Página no encontrada" notFound />}
-        />
+      <Route path="/admin" element={<AdminBoundary />}>
+        <Route path="login" element={<AdminPage title="Administración" />} />
+        <Route element={<AdminLayout />}>
+          <Route path="account" element={<AdminPage title="Mi cuenta" />} />
+          <Route path="team" element={<AdminPage title="Equipo" />} />
+          <Route
+            index
+            element={<AdminPage title={adminNavigation[0].title} />}
+          />
+          {adminNavigation.slice(1).map(({ to, title }) => (
+            <Route key={to} path={to} element={<AdminPage title={title} />} />
+          ))}
+          <Route
+            path="*"
+            element={<AdminPage title="Página no encontrada" notFound />}
+          />
+        </Route>
       </Route>
     </Routes>
   )
