@@ -74,6 +74,8 @@ const fields = {
   confirm_media_upload: ['intentId'],
   publish_media: ['intentId'],
   delete_media: ['intentId'],
+  media_status: ['intentId'],
+  list_media: ['page', 'pageSize'],
 }
 
 function valid(body) {
@@ -108,6 +110,14 @@ function valid(body) {
 async function dispatch(c, operation, b) {
   let rows
   switch (operation) {
+    case 'media_status':
+      rows =
+        await sql`select seul.edge_media_status(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.expiresAt}::bigint,${b.intentId}::uuid) as data`
+      break
+    case 'list_media':
+      rows =
+        await sql`select seul.edge_list_media(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.expiresAt}::bigint,${b.page}::integer,${b.pageSize}::integer) as data`
+      break
     case 'self':
       rows =
         await sql`select seul.edge_self(${c.subject}::uuid,${c.session}::uuid,${c.aal}::text,${c.totpAt}::bigint,${c.expiresAt}::bigint) as data`

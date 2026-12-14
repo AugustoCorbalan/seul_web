@@ -124,7 +124,22 @@ async function awaitProbe(status) {
   assert.fail(`API probe did not reach HTTP ${status}`)
 }
 
+assert.equal(
+  sql('select catalog_demo_media_enabled from seul.store_settings where id=1;'),
+  'f',
+)
 try {
+  assert.equal(
+    (
+      await rpc('get_product', publicClient, 'api', {
+        slug: 'remera-essential',
+      })
+    ).body.photos.length,
+    0,
+  )
+  sql(
+    'update seul.store_settings set catalog_demo_media_enabled=true where id=1;',
+  )
   assert.equal(
     (
       await request('/auth/v1/signup', {
@@ -213,6 +228,7 @@ try {
       'height',
       'label',
       'reference',
+      'renditions',
       'role',
       'sortOrder',
       'variantId',
@@ -257,6 +273,7 @@ try {
   )
 
   sql(`begin;
+    update seul.store_settings set catalog_demo_media_enabled=false where id=1;
     create function api.${probe}() returns text language sql security invoker
       set search_path = pg_catalog as $$ select 'synthetic'::text $$;
     create function api.${hidden}() returns text language sql security invoker

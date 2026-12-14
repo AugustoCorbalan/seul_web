@@ -2,6 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, pg_catalog;
 select plan(34);
+update seul.store_settings set catalog_demo_media_enabled=true where id=1;
 
 select ok((select count(*)=4 and bool_and(prosecdef and provolatile='s'
   and proowner='seul_catalog_reader'::regrole and proconfig=array['search_path=pg_catalog']

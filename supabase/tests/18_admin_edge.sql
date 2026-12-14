@@ -50,7 +50,7 @@ select ok(not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.rel
   where n.nspname in ('auth','seul') and c.relkind in ('r','p','v')
     and (has_table_privilege('seul_admin_edge',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
       or has_any_column_privilege('seul_admin_edge',c.oid,'SELECT,INSERT,UPDATE,REFERENCES'))), 'no direct table or column privileges');
-select ok((select count(*)=23 and bool_and(prosecdef and proowner='postgres'::regrole
+select ok((select count(*)=25 and bool_and(prosecdef and proowner='postgres'::regrole
     and proconfig=array['search_path=pg_catalog, pg_temp'])
   from pg_proc where pronamespace='seul'::regnamespace
     and has_function_privilege('seul_admin_edge',oid,'EXECUTE')), 'only fixed definer capabilities are executable');

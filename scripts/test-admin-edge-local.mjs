@@ -253,6 +253,18 @@ assert.deepEqual(await expect('self', strong, 200), {
   permissions: ['members:read', 'audit:read', 'members:manage'],
 })
 await expect('self', { access_token: strong.access_token + 'x' }, 401)
+await expect('list_media', weak, 403, { page: 1, pageSize: 10 })
+await expect('list_media', strong, 400, { page: 1, pageSize: 51 })
+assert.deepEqual(
+  await expect('list_media', strong, 200, { page: 1, pageSize: 10 }),
+  {
+    page: 1,
+    pageSize: 10,
+    total: 0,
+    items: [],
+  },
+)
+await expect('media_status', strong, 404, { intentId: randomUUID() })
 const mediaAction = 'authorize_media_upload'
 if (process.env.SEUL_MEDIA_LIVE_TEST === '1') {
   const { runLiveMediaTest } = await import('./test-media-live-flow.mjs')
