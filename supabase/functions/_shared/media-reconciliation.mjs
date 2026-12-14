@@ -369,6 +369,7 @@ export function cloudinaryMediaInventory(settings, fetcher = fetch) {
     async absent(id, asset, type) {
       if (
         !identity.test(id) ||
+        (settings.scope && !settings.scope.test(id)) ||
         !deliveries.includes(type) ||
         (asset && !assetId.test(asset))
       )
@@ -384,21 +385,39 @@ export function cloudinaryMediaInventory(settings, fetcher = fetch) {
     async list(kind, type, cursor) {
       if (!kinds.includes(kind) || !deliveries.includes(type))
         throw new Error('invalid_inventory_scope')
+      const bucket = settings.scope && cursor?.startsWith('1:') ? 1 : 0
       const query = new URLSearchParams({
-        prefix: 'seul/',
+        prefix: settings.scope
+          ? 'seul/' + ['original', 'commercial'][bucket] + '/' + settings.prefix
+          : 'seul/',
         max_results: '100',
         context: 'true',
       })
-      if (cursor) query.set('next_cursor', cursor)
+      const next = settings.scope ? cursor?.slice(2) : cursor
+      if (next) query.set('next_cursor', next)
       const response = await request(
         '/resources/' + kind + '/' + type + '?' + query,
       )
       if (response.status !== 200) throw new Error('inventory_unavailable')
-      return response.data
+      if (!settings.scope) return response.data
+      if (!Array.isArray(response.data?.resources))
+        throw new Error('inventory_unavailable')
+      return {
+        ...response.data,
+        resources: response.data.resources.filter((entry) =>
+          settings.scope.test(entry.public_id),
+        ),
+        next_cursor: response.data.next_cursor
+          ? bucket + ':' + response.data.next_cursor
+          : bucket === 0
+            ? '1:'
+            : null,
+      }
     },
     async remove(entry) {
       if (
         !reservedId(entry) ||
+        (settings.scope && !settings.scope.test(entry.public_id)) ||
         !assetId.test(entry.asset_id) ||
         !kinds.includes(entry.resource_type) ||
         !deliveries.includes(entry.type)

@@ -4,9 +4,12 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import {
   reconcileMediaBatch,
   syntheticMediaInventory,
+  cloudinaryMediaInventory,
 } from '../_shared/media-reconciliation.mjs'
+import { logLiveTestFetch, mediaLiveTest } from '../_shared/media-live-test.mjs'
 
 const env = (key) => Deno.env.get(key)
+const liveTest = mediaLiveTest(env)
 const digest = (data) => createHash('sha256').update(data).digest()
 const signingFixture =
   env('SEUL_MEDIA_RECONCILE_FIXTURE') === '1' &&
@@ -62,8 +65,12 @@ Deno.serve(async (request) => {
     const outcomes = await reconcileMediaBatch(
       jobs,
       readExpected,
-      syntheticMediaInventory(fixture),
-      begin,
+      liveTest
+        ? cloudinaryMediaInventory(liveTest, logLiveTestFetch)
+        : syntheticMediaInventory(fixture),
+      liveTest && env('SEUL_MEDIA_LIVE_TEST_ACCELERATED') === '1'
+        ? begin + 48 * 60 * 60 * 1000
+        : begin,
       () => !deadline.aborted,
     )
     let acknowledged = 0

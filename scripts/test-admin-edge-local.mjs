@@ -254,6 +254,11 @@ assert.deepEqual(await expect('self', strong, 200), {
 })
 await expect('self', { access_token: strong.access_token + 'x' }, 401)
 const mediaAction = 'authorize_media_upload'
+if (process.env.SEUL_MEDIA_LIVE_TEST === '1') {
+  const { runLiveMediaTest } = await import('./test-media-live-flow.mjs')
+  await runLiveMediaTest({ invoke, expect, sql, q, weak, strong })
+  process.exit(0)
+}
 if (process.env.SEUL_TEST_MEDIA_SIGNING === '1') {
   sql('create extension if not exists pg_cron')
   const requestId = randomUUID()

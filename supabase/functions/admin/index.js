@@ -11,8 +11,20 @@ import {
   lookupCloudinaryOriginal,
   lookupSyntheticOriginal,
 } from '../_shared/media-confirmation.mjs'
-import { publishSyntheticCopy } from '../_shared/media-publication.mjs'
-import { deleteSyntheticMedia } from '../_shared/media-deletion.mjs'
+import {
+  publishCloudinaryCopy,
+  publishSyntheticCopy,
+} from '../_shared/media-publication.mjs'
+import {
+  deleteCloudinaryMedia,
+  deleteSyntheticMedia,
+} from '../_shared/media-deletion.mjs'
+import {
+  logLiveTestFetch,
+  mediaLiveTest,
+  scopedMediaTarget,
+  signLiveTest,
+} from '../_shared/media-live-test.mjs'
 import {
   mediaFixtureRevision,
   signMediaFixture,
@@ -21,6 +33,7 @@ import {
 const getEnv = (key) => Deno.env.get(key)
 const authUrl = `${getEnv('SUPABASE_URL')?.replace(/\/$/, '')}/auth/v1`
 const issuer = getEnv('SEUL_AUTH_ISSUER')
+const liveTest = mediaLiveTest(getEnv)
 const allowedOrigins = new Set(
   (getEnv('SEUL_ADMIN_ORIGINS') ?? '')
     .split(',')
@@ -308,7 +321,28 @@ Deno.serve(async (request) => {
         await sql`select seul.edge_prepare_media_deletion(${subject}::uuid,${session}::uuid,${aal}::text,${totpAt}::bigint,${expiresAt}::bigint,${intentId}::uuid) as data`
       if (target.state === 'deleted')
         return reply(200, { intentId, state: 'deleted' })
-      const { originalAbsent, commercialAbsent } = deleteSyntheticMedia(target)
+      const partial =
+        liveTest &&
+        request.headers.get('x-seul-test-fault') === 'commercial-delete-503'
+      const simulatedDelete = (url, options) =>
+        partial &&
+        options.method === 'DELETE' &&
+        new URL(url).searchParams.get('asset_ids[]') ===
+          target.commercialAssetId
+          ? new Response(null, { status: 503 })
+          : logLiveTestFetch(url, options)
+      const { originalAbsent, commercialAbsent } = liveTest
+        ? await deleteCloudinaryMedia(
+            scopedMediaTarget(
+              target,
+              liveTest,
+              'originalPublicId',
+              'commercialPublicId',
+            ),
+            liveTest,
+            simulatedDelete,
+          )
+        : deleteSyntheticMedia(target)
       const [{ data: state }] =
         await sql`select seul.edge_finish_media_deletion(${intentId}::uuid,${target.token}::uuid,${originalAbsent}::boolean,${commercialAbsent}::boolean) as data`
       return reply(state === 'deleted' ? 200 : 202, { intentId, state })
@@ -322,9 +356,21 @@ Deno.serve(async (request) => {
         await sql`select seul.edge_prepare_media_publication(${subject}::uuid,${session}::uuid,${aal}::text,${expiresAt}::bigint,${intentId}::uuid) as data`
       if (target.state === 'published')
         return reply(200, { intentId, state: target.state })
-      const result = publishSyntheticCopy(target)
+      const result = liveTest
+        ? await publishCloudinaryCopy(
+            scopedMediaTarget(target, liveTest, 'originalPublicId', 'publicId'),
+            liveTest,
+            logLiveTestFetch,
+          )
+        : publishSyntheticCopy(target)
       if (result.state !== 'observed')
         return error(502, 'media_provider_inconsistent')
+      if (
+        liveTest &&
+        request.headers.get('x-seul-test-fault') === 'lost-publication-result'
+      )
+        return error(503, 'media_test_response_lost')
+      if (liveTest) result.evidence.account = target.account
       const {
         account,
         publicId,
@@ -348,8 +394,13 @@ Deno.serve(async (request) => {
       const [{ data: destination }] =
         await sql`select seul.edge_prepare_media_confirmation(${subject}::uuid,${session}::uuid,${aal}::text,${expiresAt}::bigint,${intentId}::uuid) as data`
       if (destination.state === 'rejected') return error(422, 'media_invalid')
-      const observed =
-        destination.account === 'seul-media-fixture'
+      const observed = liveTest
+        ? await lookupCloudinaryOriginal(
+            scopedMediaTarget(destination, liveTest, 'publicId'),
+            liveTest,
+            logLiveTestFetch,
+          )
+        : destination.account === 'seul-media-fixture'
           ? mediaFixtureRevision(getEnv('SEUL_MEDIA_SIGNING_FIXTURE'), issuer)
             ? lookupSyntheticOriginal(
                 destination,
@@ -366,6 +417,7 @@ Deno.serve(async (request) => {
         return error(503, 'media_provider_unavailable')
       if (observed.state !== 'observed')
         return error(502, 'media_provider_inconsistent')
+      if (liveTest) observed.evidence.account = destination.account
       const {
         account,
         publicId,
@@ -392,7 +444,12 @@ Deno.serve(async (request) => {
       if (!revision) return error(503, 'unavailable')
       const [{ data }] =
         await sql`select seul.edge_issue_media_fixture(${credential.subject}::uuid,${credential.session}::uuid,${credential.aal}::text,${credential.expiresAt}::bigint,${body.requestId}::uuid,${revision}::text) as data`
-      return reply(200, signMediaFixture(data, credential.expiresAt))
+      return reply(
+        200,
+        liveTest
+          ? signLiveTest(data, credential.expiresAt, liveTest)
+          : signMediaFixture(data, credential.expiresAt),
+      )
     }
     return reply(200, await execute(credential, body))
   } catch (cause) {
