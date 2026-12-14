@@ -52,6 +52,8 @@ Se conservan los límites personalizados de cotización, checkout, seguimiento, 
 
 ## Originales multimedia y procedencia
 
+La reconciliación C.5 usa un rol técnico dedicado con ejecución limitada a reserva, lectura paginada bajo lease y acuse. La entrada Edge exige un secreto de despacho y una fecha reciente. La reserva persistente limita las repeticiones a trabajo pendiente. El worker carece de permiso para publicar y la ruta local admite únicamente el adaptador sintético.
+
 Los originales `authenticated` son inmutables. SEÚL les asigna Public IDs únicos y no reutilizables y fija `overwrite=false`. No se permite modificar ni sobrescribir originales desde las operaciones de SEÚL o manualmente desde Cloudinary Console. Un reemplazo requiere cargar un recurso nuevo, verificarlo y publicarlo antes de actualizar las referencias. El anterior solo se elimina si queda sin referencias.
 
 El adaptador comprueba Public ID, Asset ID y versión antes y después del procesamiento. Rechaza discrepancias observables y conserva las obligaciones persistentes de las copias inciertas para reconciliación mediante el Cron compartido bajo demanda. La versión de la URL de Cloudinary no garantiza los bytes de una versión histórica. Estas comprobaciones no constituyen una garantía criptográfica de procedencia. Se acepta expresamente el riesgo residual de modificaciones externas no observadas y divergencias entre CDN y Admin API. La emisión real de firmas y las escrituras reales siguen deshabilitadas. [Decisión y evidencia experimental](15-f2.2.4-cloudinary-feasibility.md#2026-12-13--poc-de-c3--procedencia-de-una-copia-comercial)
