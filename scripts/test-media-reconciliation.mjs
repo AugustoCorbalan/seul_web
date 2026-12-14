@@ -154,3 +154,40 @@ test('a lost response for either deletion leaves the row pending', async () => {
     'retry',
   )
 })
+
+test('deletion recovers an unconfirmed commercial copy only with matching source evidence', async () => {
+  const row = { ...expected('deletion'), lifecycle_state: 'delete_pending' }
+  const commercial = build(copy, '2'.repeat(32), 'image', 'upload')
+  const ambiguous = syntheticMediaInventory([
+    build(original, source),
+    commercial,
+  ])
+  assert.equal((await run('deletion', row, ambiguous)).get('row'), 'retry')
+  assert.equal(ambiguous.absent(original, source, 'authenticated'), false)
+  assert.equal(ambiguous.absent(copy, commercial.asset_id, 'upload'), false)
+
+  const verified = syntheticMediaInventory([
+    build(original, source),
+    { ...commercial, context: { custom: { seul_source: source + '_1' } } },
+  ])
+  assert.equal((await run('deletion', row, verified)).get('row'), 'verified')
+  assert.equal(verified.absent(original, source, 'authenticated'), true)
+  assert.equal(verified.absent(copy, commercial.asset_id, 'upload'), true)
+})
+
+test('an expired worker budget prevents external deletion even after obtaining a snapshot', async () => {
+  const adapter = syntheticMediaInventory([build(original, source)])
+  let budget = true
+  adapter.remove = () => assert.fail('expired budget must not delete')
+  const outcomes = await reconcileMediaBatch(
+    [{ id: 'row', kind: 'deletion' }],
+    async () => {
+      budget = false
+      return [{ ...expected('deletion'), lifecycle_state: 'delete_pending' }]
+    },
+    adapter,
+    now,
+    () => budget,
+  )
+  assert.equal(outcomes.get('row'), 'retry')
+})

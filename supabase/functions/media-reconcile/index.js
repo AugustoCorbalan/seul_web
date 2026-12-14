@@ -1,4 +1,4 @@
-/* global Deno, URL, Response, AbortSignal, console */
+/* global Deno, URL, Response, performance, console */
 import postgres from 'npm:postgres@3.4.7'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import {
@@ -45,10 +45,12 @@ Deno.serve(async (request) => {
     return new Response(null, { status: 403 })
   }
   try {
+    // Include the SQL round trip in the budget, leaving time for an in-flight
+    // provider request before the 90-second database lease can expire.
+    const started = performance.now()
     const [{ jobs }] = await sql`select seul.media_worker_claim() as jobs`
     if (jobs.length === 0) return Response.json({ acknowledged: 0 })
     const begin = Date.now()
-    const deadline = AbortSignal.timeout(60000)
     const readExpected = async () => {
       let cursor = null
       const expected = []
@@ -71,7 +73,7 @@ Deno.serve(async (request) => {
       liveTest && env('SEUL_MEDIA_LIVE_TEST_ACCELERATED') === '1'
         ? begin + 48 * 60 * 60 * 1000
         : begin,
-      () => !deadline.aborted,
+      () => performance.now() - started < 60000,
     )
     let acknowledged = 0
     for (const job of jobs) {

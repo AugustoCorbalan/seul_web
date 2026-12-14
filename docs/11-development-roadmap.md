@@ -21,7 +21,7 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 | F2.2.1 | Entorno local de integración | Perfiles reducidos reproducibles con loopback, Mailpit y exclusiones comprobadas |
 | F2.2.2 | Identidad y autorización administrativa | Completada y aprobada en el entorno local. Invitaciones, TOTP, revocación, auditoría y protección concurrente del último owner |
 | F2.2.3 | Seguridad y superficies API | Completada y aprobada definitivamente para el alcance local. La próxima subtarea es F2.2.4 |
-| F2.2.4 | Infraestructura Cloudinary | Pasos A y B y bloques C.1–C.3 cerrados. C.4 queda pendiente de inicio |
+| F2.2.4 | Infraestructura Cloudinary | Completada para el alcance local tras la auditoría del Paso E. La habilitación y validación remotas quedan pendientes |
 | F2.2.5 | Integración con React | Rutas y modos de datos probados, errores recuperables y caché privada aislada |
 | F2.2.6 | Validación integral y cierre | Suites locales e integración en CI según autorización, sin adelantar el lanzamiento |
 | F3.1 | Admin productos, variantes, fotos y categorías | AC-14; catálogo refleja publicación |

@@ -74,6 +74,15 @@ const matches = (entry, publicId, asset, version, type) =>
   entry.resource_type === 'image' &&
   entry.type === type
 
+const matchesUnconfirmedCopy = (entry, row) =>
+  !row.commercial_asset_id &&
+  Boolean(row.original_asset_id && row.original_version) &&
+  entry.public_id === row.commercial_public_id &&
+  entry.resource_type === 'image' &&
+  entry.type === 'upload' &&
+  entry.context?.custom?.seul_source ===
+    row.original_asset_id + '_' + row.original_version
+
 export async function reconcileMediaBatch(
   jobs,
   readExpected,
@@ -180,15 +189,7 @@ export async function reconcileMediaBatch(
             row.original_version,
             'authenticated',
           )
-      const source = row.original_asset_id + '_' + row.original_version
-      const lateCopy =
-        commercial &&
-        !row.commercial_asset_id &&
-        row.original_asset_id &&
-        entry.public_id === id &&
-        entry.type === 'upload' &&
-        entry.resource_type === 'image' &&
-        entry.context?.custom?.seul_source === source
+      const lateCopy = commercial && matchesUnconfirmedCopy(entry, row)
       if ((exact || lateCopy || staleUpload) && !(await remove(entry)))
         orphanFailure = true
     }
@@ -217,7 +218,9 @@ export async function reconcileMediaBatch(
       if (
         row.referenced ||
         original.some((entry) => !originalMatch(entry)) ||
-        commercial.some((entry) => !copyMatch(entry))
+        commercial.some(
+          (entry) => !copyMatch(entry) && !matchesUnconfirmedCopy(entry, row),
+        )
       )
         continue
       let cleared = true
@@ -244,16 +247,9 @@ export async function reconcileMediaBatch(
         continue
       // An uncertain copy can only be cleaned when its own trusted marker
       // identifies the immutable source of this reserved commercial Public ID.
-      const source = row.original_asset_id + '_' + row.original_version
       if (
         commercial.some(
-          (entry) =>
-            !copyMatch(entry) &&
-            (row.commercial_asset_id ||
-              entry.public_id !== row.commercial_public_id ||
-              entry.type !== 'upload' ||
-              entry.resource_type !== 'image' ||
-              entry.context?.custom?.seul_source !== source),
+          (entry) => !copyMatch(entry) && !matchesUnconfirmedCopy(entry, row),
         )
       )
         continue
