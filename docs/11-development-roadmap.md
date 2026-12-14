@@ -40,6 +40,6 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 
 F2.1 quedó validada localmente con dos reconstrucciones equivalentes y 164 pruebas pgTAP aprobadas en cada corrida. El job SQL forma parte del workflow integrado en `main`.
 
-La próxima subtarea es F2.2.5. Su [propuesta de integración frontend](16-f2.2.5-frontend-integration-plan.md) queda pendiente de aprobación antes de iniciar la implementación.
+F2.2.5 tiene un [plan de integración frontend aprobado](16-f2.2.5-frontend-integration-plan.md). El Bloque A abarca configuración, cliente y contratos.
 
 F1.1 no requiere proyecto Supabase remoto, credenciales ni implementar páginas definitivas. Elegir versiones compatibles y registrar versiones efectivas en lockfile. No borrar los archivos existentes al inicializar Vite.

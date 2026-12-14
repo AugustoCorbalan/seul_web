@@ -509,4 +509,11 @@ El archivo de paginación se mantuvo asignado en 2.688 MiB. Sin reinicios inespe
 
 ### F2.2.5 · Propuesta técnica
 
-- F2.2.4 quedó consolidada en `f0aa295`. El [plan de F2.2.5](16-f2.2.5-frontend-integration-plan.md) organiza la integración en cinco bloques con dependencias, módulos, aceptación y verificaciones locales y remotas. La implementación queda pendiente de aprobación.
+- F2.2.4 quedó consolidada en `f0aa295`. El [plan de F2.2.5](16-f2.2.5-frontend-integration-plan.md) se aprobó y quedó consolidado en `3a7ae8a`.
+
+### F2.2.5 · Bloque A · Configuración, cliente y contratos
+
+- Se fijó `@supabase/supabase-js` en 2.120.0. Vite valida los modos y publica únicamente la configuración permitida. El modo mock conserva el prototipo y, en modo Supabase, el cliente se carga al pedir `api.list_categories`. El servicio valida entrada y DTO con Zod y comunica errores sin volcar respuestas internas. Las vistas pendientes de integración completa no usan datos simulados en modo Supabase.
+- `npm run supabase:types -- --check` reprodujo los tipos del esquema `api`. El SDK consultó una página poblada y otra vacía en PostgREST local con clave publicable, y Edge devolvió 401 al intentar `self` con esa clave y sin sesión. Supabase quedó detenido con su volumen preservado. Se conservan las 18 tablas propias y las 52 entidades objetivo.
+- La revisión independiente verificó el aislamiento y pidió comprobar el bundle con valores privilegiados sintéticos. El Bloque B, Auth de usuario, la configuración remota y las escrituras reales en Cloudinary quedan pendientes.
+- Pasaron 82 pruebas Vitest (14 nuevas), 14 Playwright, lint, typecheck, build, format:check y git diff --check. El build con valores sintéticos conservó la clave publicable, excluyó los dos valores privilegiados de prueba y rechazó una clave con prefijo `sb_secret_` en la variable pública. Vite conservó los avisos de anotaciones de Zod.

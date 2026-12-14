@@ -1,10 +1,11 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { browserData, dataConfig } from '../../services/browserData'
 import { toCatalogEntries } from './catalog'
-import { fixtureCatalog } from './fixtures'
 
 const publishedCatalog = queryOptions({
-  queryKey: ['catalog', 'published'],
-  queryFn: () => fixtureCatalog.listPublished(),
+  queryKey: ['catalog', dataConfig.mode, 'published'],
+  queryFn: () => browserData.catalog.listPublished(),
+  retry: dataConfig.mode === 'supabase' ? false : undefined,
   staleTime: 60_000,
 })
 
