@@ -506,3 +506,7 @@ El archivo de paginación se mantuvo asignado en 2.688 MiB. Sin reinicios inespe
 - La prueba Cron → pg_net → Edge → inventario sintético → PostgreSQL confirmó las dos fases vencidas después de reiniciar PostgreSQL y verificó la desprogramación. El primer intento de integración requirió separar el perfil API del perfil Edge, usar el alias interno de PostgreSQL y aprovisionar `pg_cron` en la base de prueba.
 - Pasaron 22 pruebas Node, 68 Vitest con un solo worker, 14 Playwright, lint, typecheck, build y format:check. La primera corrida paralela de Vitest tuvo dos fallos de espera y la ejecución serial pasó sin cambiar pruebas ni React. El build conservó los avisos de Zod.
 - También pasó Edge con emisión sintética deshabilitada, incluidos DTO, conexión dedicada, invitaciones, MFA, revocación y rutas privadas. Se retiraron las credenciales de prueba, se restauró la base y Supabase quedó detenido con su volumen. El Paso E y F2.2.4 quedan cerrados para el alcance local. La habilitación de Cloudinary real y las validaciones remotas siguen pendientes.
+
+### F2.2.5 · Propuesta técnica
+
+- F2.2.4 quedó consolidada en `f0aa295`. El [plan de F2.2.5](16-f2.2.5-frontend-integration-plan.md) organiza la integración en cinco bloques con dependencias, módulos, aceptación y verificaciones locales y remotas. La implementación queda pendiente de aprobación.
