@@ -145,9 +145,12 @@ export function AdminOnboarding({
             </button>
           </form>
         )}
-        {state.kind === 'authorized' && (
-          <Link to="/admin/team">Volver a Equipo</Link>
-        )}
+        {state.kind === 'authorized' &&
+          (navigationState?.returnTo === '/admin/media' ? (
+            <Link to="/admin/media">Volver a Multimedia</Link>
+          ) : (
+            <Link to="/admin/team">Volver a Equipo</Link>
+          ))}
         {error && <p role="alert">{error}</p>}
       </>
     )

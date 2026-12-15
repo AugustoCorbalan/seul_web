@@ -6,6 +6,7 @@ import {
   createCategoryRepository,
 } from './catalog/categoryRepository'
 import type { createPublicClient } from './supabase/client'
+import { createPublicCatalog } from './catalog/publicCatalog'
 
 type SupabaseConfig = Extract<DataConfig, { mode: 'supabase' }>
 type PublicClient = ReturnType<typeof createPublicClient>
@@ -37,14 +38,19 @@ export function createDataServices(
       throw new CatalogDataError('not_integrated')
     },
   }
+  const realConfig = config
+  async function clientFor(signal?: AbortSignal) {
+    pendingClient ??= createClient(realConfig).catch((error: unknown) => {
+      pendingClient = undefined
+      throw error
+    })
+    const client = await pendingClient
+    signal?.throwIfAborted()
+    return client
+  }
   const categories = createCategoryRepository(
     async (page, pageSize, signal) => {
-      pendingClient ??= createClient(config).catch((error: unknown) => {
-        pendingClient = undefined
-        throw error
-      })
-      const client = await pendingClient
-      signal?.throwIfAborted()
+      const client = await clientFor(signal)
       const request = client.rpc('list_categories', {
         page,
         page_size: pageSize,
@@ -56,5 +62,14 @@ export function createDataServices(
       return data
     },
   )
-  return { catalog, categories }
+  const publicCatalog = createPublicCatalog(async ({ name, args }, signal) => {
+    const client = await clientFor(signal)
+    const request = client.rpc(name, args)
+    const { data, error } = await (signal
+      ? request.abortSignal(signal)
+      : request)
+    if (error) throw error
+    return data
+  })
+  return { catalog, categories, publicCatalog }
 }

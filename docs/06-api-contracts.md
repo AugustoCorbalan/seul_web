@@ -27,6 +27,10 @@ Las fotos, las imágenes de tarjeta y la imagen de guía comparten el DTO `{refe
 
 La compatibilidad local con `repo-demo` requiere habilitar explícitamente `store_settings.catalog_demo_media_enabled` desde el entorno de prueba de confianza. Por defecto está desactivada. Al habilitarla, las seis referencias de demo mantienen la validación exacta de identidad y contexto, con `renditions: []`. Una copia Cloudinary ausente o fuera de estado nunca se sustituye por un asset de demo.
 
+El cliente de F2.2.5 envía página, búsqueda, orden y filtros completos a `list_products`. Muestra el total del servidor por tarjeta de producto y color. Como el contrato no ofrece facetas de color y talle, esos filtros se ingresan explícitamente y la interfaz evita derivarlos de una página parcial. Categorías y colecciones se consultan por separado. `/size-guide` permite elegir un producto publicado y lleva a la sección de guía de su ficha cuando el DTO la incluye. No hay una guía global en la API.
+
+Los candidatos comerciales se validan por cuenta, copia y versión antes de producir `srcset`. La UI usa las URLs del DTO y el ancho efectivo de cada candidato. Las seis referencias `demo:` solo se reconocen si tanto el origen de la aplicación como Supabase son loopback y el backend ya las entregó con el opt-in local. Una imagen ausente, incompatible o fallida conserva su espacio y muestra un estado explícito.
+
 ## API administrativa local · F2.2.3 C
 
 `POST /functions/v1/admin` recibe JSON de hasta 4096 bytes y un Bearer JWT de usuario. Edge limita a cinco segundos la lectura del cuerpo que recibe y valida sus argumentos antes de consultar GoTrue. Se aceptan solo los campos de la fila elegida. `targetId`, `requestId` e `intentId` son UUID. `role` admite `owner`, `admin` u `operator`. Las páginas van de 1 a 1000 y `pageSize` de 1 a 50. `OPTIONS` habilita el preflight para orígenes configurados. Las respuestas de la función llevan `Cache-Control: no-store`.

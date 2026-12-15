@@ -14,7 +14,7 @@ import { AdminOnboarding } from './AdminOnboarding'
 import { forgetInvitation } from './adminCallbacks'
 import './adminAuth.scss'
 
-const destinations = ['/admin', '/admin/account', '/admin/team']
+const destinations = ['/admin', '/admin/account', '/admin/team', '/admin/media']
 const onboardingPaths = [
   '/admin/forgot-password',
   '/admin/reset-password',

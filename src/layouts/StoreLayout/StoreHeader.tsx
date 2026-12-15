@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { dataConfig } from '../../services/browserData'
 import { storeNavigation } from '../../app/config/navigation'
 import { BrandLogo } from '../../components/layout/BrandLogo'
 import { Icon } from '../../components/ui/Icon'
@@ -28,6 +29,7 @@ export function StoreHeader() {
 }
 
 function StoreNavigation() {
+  const navigate = useNavigate()
   const { totals, state, openDrawer } = useCart()
   const [expanded, setExpanded] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -95,7 +97,11 @@ function StoreNavigation() {
           aria-haspopup="dialog"
           aria-expanded={state.drawerOpen}
           aria-controls="cart-drawer"
-          onClick={openDrawer}
+          onClick={
+            dataConfig.mode === 'mock'
+              ? openDrawer
+              : () => void navigate('/cart')
+          }
         >
           <Icon name="cart" />
           {totals.units > 0 && <span aria-hidden="true">{totals.units}</span>}

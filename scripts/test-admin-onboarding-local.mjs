@@ -6,7 +6,11 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 
-assert.deepEqual(process.argv.slice(2), ['--disposable'])
+const mediaFixture = process.argv[3] === '--media-fixture'
+assert.deepEqual(
+  process.argv.slice(2),
+  mediaFixture ? ['--disposable', '--media-fixture'] : ['--disposable'],
+)
 const origin = 'http://127.0.0.1:5173'
 const gateway = 'http://127.0.0.1:54321'
 const sql = (statement) =>
@@ -276,6 +280,34 @@ try {
     .getByRole('button', { name: 'Completar recuperación de MFA' })
     .click()
   await recoveryPage.locator('.admin-sidebar').waitFor()
+  if (mediaFixture) {
+    await ownerPage.goto(`${origin}/admin/media`)
+    await ownerPage
+      .locator('input[type=file]')
+      .setInputFiles('assets/products/essential-blanco.webp')
+    await ownerPage.getByRole('checkbox').check()
+    await ownerPage
+      .getByRole('button', { name: 'Validar y simular carga' })
+      .click()
+    const file = ownerPage
+      .getByRole('listitem')
+      .filter({ hasText: 'essential-blanco.webp' })
+    await file.getByRole('button', { name: 'Simular publicación' }).click()
+    await file.filter({ hasText: 'published' }).waitFor()
+    await ownerPage
+      .getByRole('link', { name: 'Verificar TOTP para borrado' })
+      .click()
+    await ownerPage.getByRole('link', { name: 'Volver a Multimedia' }).click()
+    await ownerPage.getByRole('button', { name: 'Simular borrado' }).click()
+    await ownerPage
+      .getByRole('listitem')
+      .filter({ hasText: 'deleted' })
+      .waitFor()
+    await recoveryPage.goto(`${origin}/admin/media`)
+    await recoveryPage.getByRole('heading', { name: 'Multimedia' }).waitFor()
+    assert.equal(await recoveryPage.locator('input[type=file]').count(), 0)
+    console.log('OK: Edge multimedia sintética, reingreso y roles del panel')
+  }
   console.log(
     'OK: Chromium, Mailpit, reenvío, rechazo de comprobante reemplazado, cancelación, TOTP, AAL2, reautenticación y recuperación de MFA',
   )

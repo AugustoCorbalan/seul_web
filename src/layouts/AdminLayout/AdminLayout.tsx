@@ -15,6 +15,7 @@ export function AdminLayout() {
     ? [
         adminNavigation[0],
         { to: '/admin/account', label: 'Mi cuenta' },
+        { to: '/admin/media', label: 'Multimedia' },
         ...(membership.role === 'owner' &&
         membership.permissions.includes('members:read')
           ? [{ to: '/admin/team', label: 'Equipo' }]

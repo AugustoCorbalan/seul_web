@@ -8,15 +8,16 @@ import { readCart, storageUnavailable, writeCart } from './cartStorage'
 import { calculateCart } from './cartTotals'
 import { CartContext } from './useCart'
 import type { CartContextValue } from './useCart'
+import { dataConfig } from '../../services/browserData'
 
 export function CartProvider({ children }: PropsWithChildren) {
   const catalog = usePublishedCatalog()
   const [state, dispatch] = useReducer(cartReducer, undefined, () =>
-    initialCart(readCart()),
+    initialCart(dataConfig.mode === 'mock' ? readCart() : { lines: [] }),
   )
 
   useEffect(() => {
-    if (!writeCart(state.lines))
+    if (dataConfig.mode === 'mock' && !writeCart(state.lines))
       dispatch({ type: 'notice', message: storageUnavailable })
   }, [state.lines])
 

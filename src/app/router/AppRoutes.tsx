@@ -5,8 +5,12 @@ import {
   PlaceholderPage,
 } from '../../components/shared/PlaceholderPage'
 import { CatalogPage } from '../../features/catalog/CatalogPage'
+import { PublicCatalogPage } from '../../features/catalog/PublicCatalogPage'
+import { PublicProductPage } from '../../features/products/PublicProductPage'
+import { dataConfig } from '../../services/browserData'
 import { AdminBoundary } from '../../features/adminAuth/AdminBoundary'
 import { AdminTeam } from '../../features/adminAuth/AdminTeam'
+import { AdminMedia } from '../../features/adminAuth/AdminMedia'
 import { CartPage } from '../../features/cart/CartPage'
 import { CheckoutPage } from '../../features/checkout/CheckoutPage'
 import { HomePage } from '../../features/home/HomePage'
@@ -32,6 +36,7 @@ const storePages = [
 ]
 
 export function AppRoutes() {
+  const real = dataConfig.mode === 'supabase'
   const { pathname } = useLocation()
   const previousPathname = useRef(pathname)
 
@@ -46,16 +51,45 @@ export function AppRoutes() {
     <Routes>
       <Route element={<StoreLayout />}>
         <Route index element={<HomePage />} />
-        <Route path="/shop" element={<CatalogPage />} />
-        <Route path="/pack" element={<PackPage />} />
-        <Route path="/cart" element={<CartPage />} />
-        <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/product/:slug" element={<ProductPage />} />
+        <Route
+          path="/shop"
+          element={real ? <PublicCatalogPage /> : <CatalogPage />}
+        />
+        <Route
+          path="/pack"
+          element={real ? <CommerceUnavailable title="Pack" /> : <PackPage />}
+        />
+        <Route
+          path="/cart"
+          element={
+            real ? <CommerceUnavailable title="Carrito" /> : <CartPage />
+          }
+        />
+        <Route
+          path="/checkout"
+          element={
+            real ? (
+              <CommerceUnavailable title="Finalizar compra" />
+            ) : (
+              <CheckoutPage />
+            )
+          }
+        />
+        <Route
+          path="/product/:slug"
+          element={real ? <PublicProductPage /> : <ProductPage />}
+        />
         {storePages.map(({ to, label }) => (
           <Route
             key={to}
             path={to}
-            element={<PlaceholderPage title={label} />}
+            element={
+              real && to === '/size-guide' ? (
+                <PublicCatalogPage guide />
+              ) : (
+                <PlaceholderPage title={label} />
+              )
+            }
           />
         ))}
         <Route path="*" element={<NotFoundPage />} />
@@ -65,6 +99,7 @@ export function AppRoutes() {
         <Route element={<AdminLayout />}>
           <Route path="account" element={<AdminPage title="Mi cuenta" />} />
           <Route path="team" element={<AdminTeam />} />
+          {real && <Route path="media" element={<AdminMedia />} />}
           <Route
             index
             element={<AdminPage title={adminNavigation[0].title} />}
@@ -79,5 +114,16 @@ export function AppRoutes() {
         </Route>
       </Route>
     </Routes>
+  )
+}
+
+function CommerceUnavailable({ title }: { title: string }) {
+  return (
+    <section className="catalog-intro">
+      <h1>{title}</h1>
+      <p>
+        Esta operación todavía no está disponible para el catálogo en línea.
+      </p>
+    </section>
   )
 }

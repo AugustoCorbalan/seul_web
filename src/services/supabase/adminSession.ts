@@ -6,6 +6,7 @@ import {
   mutateMembers,
   readMembers,
   type MembersPage,
+  type MediaAction,
   type OnboardingAction,
   type TeamAction,
 } from './adminOperations'
@@ -48,6 +49,11 @@ export interface AdminSessionAdapter {
   dispose(): Promise<void>
   flows?: {
     factors(): Promise<{ verified: string[]; pending: string[] }>
+    media(
+      session: AdminCredential,
+      action: MediaAction,
+      signal: AbortSignal,
+    ): Promise<unknown>
     enroll(
       replace?: string,
     ): Promise<{ id: string; qr: string; secret: string }>
@@ -193,6 +199,8 @@ export async function createAdminSessionAdapter(
       }
     },
     flows: {
+      media: (session, action, signal) =>
+        callAdmin(config, session, action, signal),
       async factors() {
         const { data, error } = await client.auth.mfa.listFactors()
         if (error) throw error

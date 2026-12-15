@@ -6,6 +6,7 @@ const publishedCatalog = queryOptions({
   queryKey: ['catalog', dataConfig.mode, 'published'],
   queryFn: () => browserData.catalog.listPublished(),
   retry: dataConfig.mode === 'supabase' ? false : undefined,
+  enabled: dataConfig.mode === 'mock',
   staleTime: 60_000,
 })
 

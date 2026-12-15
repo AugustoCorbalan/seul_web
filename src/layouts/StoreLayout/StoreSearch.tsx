@@ -33,6 +33,7 @@ export function StoreSearch() {
     const term = String(new FormData(event.currentTarget).get('q') ?? '').trim()
     const fromCatalog = pathname === '/shop'
     const params = new URLSearchParams(fromCatalog ? search : '')
+    params.delete('page')
     if (term) params.set('q', term)
     else params.delete('q')
     close(false)
@@ -95,6 +96,7 @@ export function StoreSearch() {
             ref={input}
             type="search"
             name="q"
+            maxLength={100}
             aria-label="Buscar por nombre o color"
             placeholder="Buscar por nombre o color"
           />

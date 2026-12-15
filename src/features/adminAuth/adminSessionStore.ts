@@ -7,6 +7,7 @@ import type {
 import {
   AdminOperationError,
   type OnboardingAction,
+  type MediaAction,
   type TeamAction,
 } from '../../services/supabase/adminOperations'
 
@@ -43,8 +44,27 @@ export function createAdminSessionStore(
   let expiry: ReturnType<typeof setTimeout> | undefined
   let request: AbortController | undefined
   let purge = Promise.resolve()
+  const syntheticIntents = new Set<string>()
+
+  function sessionScope(credential: AdminCredential | null) {
+    if (!credential) return null
+    try {
+      const payload = credential.token
+        .split('.')[1]
+        .replaceAll('-', '+')
+        .replaceAll('_', '/')
+      const id: unknown = JSON.parse(atob(payload)).session_id
+      return typeof id === 'string' && /^[a-f0-9-]{36}$/i.test(id)
+        ? `${credential.userId}:${id}`
+        : null
+    } catch {
+      return null
+    }
+  }
 
   function publish(next: AdminState) {
+    if (next.kind !== 'checking' && next.kind !== 'authorized')
+      syntheticIntents.clear()
     const previous = state
     state = next
     if (
@@ -65,6 +85,8 @@ export function createAdminSessionStore(
   }
 
   async function verify(next: AdminCredential | null) {
+    if (!sessionScope(next) || sessionScope(next) !== sessionScope(session))
+      syntheticIntents.clear()
     stopPending()
     session = next
     if (!next || !adapter) {
@@ -233,6 +255,19 @@ export function createAdminSessionStore(
       }
     },
     recheck,
+    rememberSynthetic(intentId: string) {
+      if (state.kind === 'authorized' && sessionScope(session))
+        syntheticIntents.add(intentId)
+    },
+    isSynthetic(intentId: string) {
+      return state.kind === 'authorized' && syntheticIntents.has(intentId)
+    },
+    media: (action: MediaAction, signal?: AbortSignal) =>
+      runFlow(
+        (flows, credential, combined) =>
+          flows.media(credential, action, combined),
+        signal,
+      ),
     factors: (signal?: AbortSignal) =>
       runFlow((flows) => flows.factors(), signal),
     enrollFactor: (replace?: string) =>
@@ -293,6 +328,7 @@ export function createAdminSessionStore(
         void adapter?.dispose().catch(() => {})
         adapter = undefined
         session = null
+        syntheticIntents.clear()
         initialized = false
         verification = undefined
         busy = false
@@ -333,6 +369,7 @@ export function createAdminSessionStore(
       blocked = true
       stopPending()
       session = null
+      syntheticIntents.clear()
       publish({ kind: 'checking' })
       try {
         // The SDK persists the MFA response before notifying subscribers.

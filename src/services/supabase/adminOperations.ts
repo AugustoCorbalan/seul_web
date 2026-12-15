@@ -18,6 +18,17 @@ const memberPage = z.object({
   pageSize: z.int(),
 })
 export type MembersPage = z.infer<typeof memberPage>
+export type MediaAction =
+  | { action: 'list_media'; page: number; pageSize: number }
+  | { action: 'authorize_media_upload'; requestId: string }
+  | {
+      action:
+        | 'media_status'
+        | 'confirm_media_upload'
+        | 'publish_media'
+        | 'delete_media'
+      intentId: string
+    }
 export type TeamAction =
   | {
       action: 'invite'
@@ -60,6 +71,7 @@ export async function callAdmin(
   body:
     | { action: 'self' }
     | { action: 'members'; page: number; pageSize: number }
+    | MediaAction
     | TeamAction
     | OnboardingAction,
   signal: AbortSignal,
