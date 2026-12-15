@@ -282,4 +282,34 @@ describe('sesión administrativa', () => {
       await screen.findByRole('heading', { name: 'Panel privado' }),
     ).toBeInTheDocument()
   })
+
+  it('evita reabrir el panel si finaliza un desafío al cerrar sesión', async () => {
+    const { adapter, store, emit } = setup(credential('first'))
+    let settle: () => void = () => {}
+    const pending = new Promise<void>((resolve) => {
+      settle = resolve
+    })
+    Object.assign(adapter, { flows: { verify: () => pending } })
+    mount(store)
+    await screen.findByText('Equipo privado')
+    const verification = store
+      .verifyFactor('fixture', '123456')
+      .catch((error) => error)
+    let logout: Promise<void> | undefined
+    act(() => {
+      logout = store.signOut()
+    })
+    act(() => emit(credential('first', 'late-mfa')))
+    expect(screen.queryByText('Equipo privado')).not.toBeInTheDocument()
+    expect(adapter.signOut).not.toHaveBeenCalled()
+    await act(async () => {
+      settle()
+      await logout
+    })
+    expect(await verification).toMatchObject({ name: 'AbortError' })
+    expect(adapter.signOut).toHaveBeenCalledOnce()
+    expect(
+      await screen.findByLabelText('Correo electrónico'),
+    ).toBeInTheDocument()
+  })
 })

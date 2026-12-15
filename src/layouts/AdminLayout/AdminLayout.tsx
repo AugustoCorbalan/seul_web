@@ -4,6 +4,7 @@ import { BrandLogo } from '../../components/layout/BrandLogo'
 import { SkipLink } from '../../components/layout/SkipLink'
 import { Icon } from '../../components/ui/Icon'
 import { useAdminAuth } from '../../features/adminAuth/adminContext'
+import { forgetInvitation } from '../../features/adminAuth/adminCallbacks'
 import './AdminLayout.scss'
 
 export function AdminLayout() {
@@ -39,7 +40,13 @@ export function AdminLayout() {
             </NavLink>
           ))}
           {auth && (
-            <button type="button" onClick={() => void auth.store.signOut()}>
+            <button
+              type="button"
+              onClick={() => {
+                forgetInvitation()
+                void auth.store.signOut()
+              }}
+            >
               Cerrar sesión
             </button>
           )}

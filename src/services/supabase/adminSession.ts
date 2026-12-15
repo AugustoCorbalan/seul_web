@@ -1,5 +1,14 @@
 import { z } from 'zod'
 import type { DataConfig } from '../../app/config/dataConfig'
+import {
+  AdminOperationError,
+  callAdmin,
+  mutateMembers,
+  readMembers,
+  type MembersPage,
+  type OnboardingAction,
+  type TeamAction,
+} from './adminOperations'
 
 const membership = z.discriminatedUnion('state', [
   z.object({
@@ -34,8 +43,26 @@ export interface AdminSessionAdapter {
   subscribe(listener: (session: AdminCredential | null) => void): () => void
   signIn(email: string, password: string): Promise<AdminCredential>
   signOut(): Promise<void>
+  retire?(): void
   inspect(session: AdminCredential, signal: AbortSignal): Promise<Membership>
   dispose(): Promise<void>
+  flows?: {
+    factors(): Promise<{ verified: string[]; pending: string[] }>
+    enroll(
+      replace?: string,
+    ): Promise<{ id: string; qr: string; secret: string }>
+    verify(id: string, code: string): Promise<void>
+    members(
+      session: AdminCredential,
+      page: number,
+      signal: AbortSignal,
+    ): Promise<MembersPage>
+    mutate(
+      session: AdminCredential,
+      action: TeamAction | OnboardingAction,
+      signal: AbortSignal,
+    ): Promise<void>
+  }
 }
 
 export async function createAdminSessionAdapter(
@@ -48,6 +75,17 @@ export async function createAdminSessionAdapter(
   let disposed = false
   let retiringSession: string | null = null
   const client = createClient(config.url, config.publishableKey, {
+    global: {
+      fetch: (input, init) => {
+        const upstream =
+          init?.signal ?? (input instanceof Request ? input.signal : undefined)
+        const timeout = AbortSignal.timeout(12_000)
+        return fetch(input, {
+          ...init,
+          signal: upstream ? AbortSignal.any([upstream, timeout]) : timeout,
+        })
+      },
+    },
     auth: {
       storageKey,
       storage: {
@@ -83,6 +121,13 @@ export async function createAdminSessionAdapter(
         }
       : null
 
+  function retire() {
+    if (!writable) return
+    writable = false
+    retiringSession = storage.getItem(storageKey)
+    storage.removeItem(storageKey)
+  }
+
   return {
     async restore() {
       const { data, error } = await client.auth.getSession()
@@ -100,12 +145,13 @@ export async function createAdminSessionAdapter(
     subscribe(listener) {
       const { data } = client.auth.onAuthStateChange((event, session) => {
         if (event === 'INITIAL_SESSION' || disposed || !writable) return
-        const next = fromSession(session)
         try {
           const raw = storage.getItem(storageKey)
-          const localToken = raw ? JSON.parse(raw)?.access_token : undefined
+          const local = raw ? JSON.parse(raw) : null
           // Auth broadcasts across tabs even when persistence uses sessionStorage.
-          if (localToken === next?.token) listener(next)
+          // MFA events may omit expires_at even though the persisted session has it.
+          if (local?.access_token === session?.access_token)
+            listener(fromSession(local))
         } catch {
           listener(null)
         }
@@ -122,10 +168,9 @@ export async function createAdminSessionAdapter(
       if (error || !session) throw new Error('Inicio de sesión no disponible.')
       return session
     },
+    retire,
     async signOut() {
-      writable = false
-      retiringSession = storage.getItem(storageKey)
-      storage.removeItem(storageKey)
+      retire()
       try {
         const { error } = await client.auth.signOut({ scope: 'local' })
         if (error) throw error
@@ -135,22 +180,75 @@ export async function createAdminSessionAdapter(
       }
     },
     async inspect(session, signal) {
-      const response = await fetch(`${config.url}/functions/v1/admin`, {
-        method: 'POST',
-        cache: 'no-store',
-        redirect: 'error',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
-        headers: {
-          apikey: config.publishableKey,
-          Authorization: `Bearer ${session.token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ action: 'self' }),
-      })
-      if (response.status === 401) return { state: 'revoked' }
-      if (response.status === 403) return { state: 'none' }
-      if (!response.ok) throw new Error('Autorización no disponible.')
-      return membership.parse(await response.json())
+      try {
+        return membership.parse(
+          await callAdmin(config, session, { action: 'self' }, signal),
+        )
+      } catch (error) {
+        if (error instanceof AdminOperationError && error.status === 401)
+          return { state: 'revoked' }
+        if (error instanceof AdminOperationError && error.status === 403)
+          return { state: 'none' }
+        throw error
+      }
+    },
+    flows: {
+      async factors() {
+        const { data, error } = await client.auth.mfa.listFactors()
+        if (error) throw error
+        return {
+          verified: data.totp.map((factor) => factor.id),
+          pending: data.all
+            .filter(
+              (factor) =>
+                factor.factor_type === 'totp' && factor.status === 'unverified',
+            )
+            .map((factor) => factor.id),
+        }
+      },
+      async enroll(replace) {
+        if (replace) {
+          const { data, error } = await client.auth.mfa.listFactors()
+          if (
+            error ||
+            !data.all.some(
+              (factor) =>
+                factor.id === replace &&
+                factor.factor_type === 'totp' &&
+                factor.status === 'unverified',
+            )
+          )
+            throw new Error('Factor pendiente no disponible.')
+          const removed = await client.auth.mfa.unenroll({ factorId: replace })
+          if (removed.error) throw removed.error
+        }
+        const { data, error } = await client.auth.mfa.enroll({
+          factorType: 'totp',
+          issuer: 'SEÚL',
+        })
+        if (error) throw error
+        const qr = data.totp.qr_code
+        if (!qr.startsWith('data:image/svg+xml;utf-8,'))
+          throw new Error('Configuración TOTP inválida.')
+        const prefix = 'data:image/svg+xml;utf-8,'
+        const svg = qr.slice(prefix.length)
+        return {
+          id: data.id,
+          qr: prefix + (svg.includes('<') ? encodeURIComponent(svg) : svg),
+          secret: data.totp.secret,
+        }
+      },
+      async verify(id, code) {
+        const { error } = await client.auth.mfa.challengeAndVerify({
+          factorId: id,
+          code,
+        })
+        if (error) throw error
+      },
+      members: (session, page, signal) =>
+        readMembers(config, session, page, signal),
+      mutate: (session, action, signal) =>
+        mutateMembers(config, session, action, signal),
     },
     dispose() {
       disposed = true

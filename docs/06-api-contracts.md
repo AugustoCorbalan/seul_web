@@ -43,11 +43,13 @@ La compatibilidad local con `repo-demo` requiere habilitar explícitamente `stor
 | `change_role` | `targetId,requestId,role` | Owner con TOTP reciente | Cambio de rol sujeto a invariantes de membresía y último owner. Devuelve `{accepted:true}`. |
 | `deactivate`, `reactivate` | `targetId,requestId` | Owner con TOTP reciente | Transición de membresía, corte de sesiones y auditoría. Devuelven `{accepted:true}`. |
 | `start_recovery` | `targetId,requestId` | Otro owner con TOTP reciente | Registra recuperación, revoca sesiones y reconcilia los factores anteriores mediante GoTrue. Devuelve `{accepted:true}`. |
-| `complete_recovery` | `requestId` | Sujeto en recuperación con nueva sesión, nuevo TOTP y `aal2` | Confirma la finalización. Devuelve `{changed}`. |
+| `complete_recovery` | `requestId` de la autorización `start_recovery` vigente | Sujeto en recuperación con nueva sesión, nuevo TOTP y `aal2` | Confirma la finalización. Devuelve `{changed}`. |
 
 La ventana para acciones sensibles es de 600 segundos inclusive. Los avisos se entregan fuera de la transacción, pueden repetirse o llegar fuera de orden y solo el comprobante vigente se puede consumir. Para reintentar una mutación tras un error transitorio, reutilizar su `requestId`. La actividad de dominio y su auditoría se mantienen en PostgreSQL. Cada retorno de consulta contiene campos enumerados. Las acciones especiales de `self` informan el próximo flujo sin datos de otros integrantes.
 
 La función responde con `{error:{code}}` para argumentos inválidos (400), credenciales inválidas (401), operaciones u orígenes denegados (403), objetivo inexistente autorizado (404), método (405), plazo de lectura vencido (408), conflictos (409), tamaño excedido (413), formato no JSON (415) o dependencia indisponible (503). El gateway puede rechazar antes de llegar a la función. La ventana TOTP, los efectos de revocación y la protección de concurrencia se verifican en PostgreSQL. La autenticidad criptográfica se verifica previamente con GoTrue.
+
+En el frontend local, Equipo consume `members`, `invite`, `resend`, `cancel_invitation` y `start_recovery`. El sujeto consume `accept_invitation` o `complete_recovery` desde sus flujos limitados. Un rechazo 403 no prueba que solo falte recencia. La interfaz pide verificar TOTP y volver a iniciar explícitamente la operación sensible. No reenvía automáticamente la solicitud después del desafío. El comprobante de invitación se conserva temporalmente en la pestaña para completar el paso de contraseña y MFA. Solo Edge puede verificar el destinatario y consumirlo.
 
 ## Contratos previstos
 

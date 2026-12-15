@@ -1,5 +1,6 @@
 import { PageHeading } from '../../components/shared/PlaceholderPage'
 import { ButtonLink } from '../../components/ui/ButtonLink'
+import { useAdminAuth } from '../../features/adminAuth/adminContext'
 
 export function AdminPage({
   title,
@@ -8,6 +9,7 @@ export function AdminPage({
   title: string
   notFound?: boolean
 }) {
+  const auth = useAdminAuth()
   return (
     <>
       <header className="admin-top">
@@ -18,9 +20,11 @@ export function AdminPage({
             <p className="page-note">Sección administrativa en preparación.</p>
           )}
         </div>
-        <span className="admin-demo">
-          Modo demostración · Sin autenticación real
-        </span>
+        {!auth && (
+          <span className="admin-demo">
+            Modo demostración · Sin autenticación real
+          </span>
+        )}
       </header>
       {notFound && <ButtonLink to="/admin">Volver al panel</ButtonLink>}
     </>

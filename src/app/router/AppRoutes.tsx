@@ -6,6 +6,7 @@ import {
 } from '../../components/shared/PlaceholderPage'
 import { CatalogPage } from '../../features/catalog/CatalogPage'
 import { AdminBoundary } from '../../features/adminAuth/AdminBoundary'
+import { AdminTeam } from '../../features/adminAuth/AdminTeam'
 import { CartPage } from '../../features/cart/CartPage'
 import { CheckoutPage } from '../../features/checkout/CheckoutPage'
 import { HomePage } from '../../features/home/HomePage'
@@ -63,7 +64,7 @@ export function AppRoutes() {
         <Route path="login" element={<AdminPage title="Administración" />} />
         <Route element={<AdminLayout />}>
           <Route path="account" element={<AdminPage title="Mi cuenta" />} />
-          <Route path="team" element={<AdminPage title="Equipo" />} />
+          <Route path="team" element={<AdminTeam />} />
           <Route
             index
             element={<AdminPage title={adminNavigation[0].title} />}

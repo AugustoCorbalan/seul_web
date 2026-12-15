@@ -10,8 +10,18 @@ import { dataConfig } from '../../services/browserData'
 import { createAdminSessionAdapter } from '../../services/supabase/adminSession'
 import { createAdminSessionStore } from './adminSessionStore'
 import { AdminAuth, type AdminStore as Store } from './adminContext'
+import { AdminOnboarding } from './AdminOnboarding'
+import { forgetInvitation } from './adminCallbacks'
+import './adminAuth.scss'
 
 const destinations = ['/admin', '/admin/account', '/admin/team']
+const onboardingPaths = [
+  '/admin/forgot-password',
+  '/admin/reset-password',
+  '/admin/accept-invitation',
+  '/admin/mfa/setup',
+  '/admin/mfa/verify',
+]
 const loopback = (host: string) =>
   ['127.0.0.1', 'localhost', '[::1]'].includes(host)
 
@@ -29,7 +39,7 @@ function Login({ store, message }: { store: Store; message?: string }) {
     <>
       <h1>Iniciar sesión administrativa</h1>
       {message && <p role="alert">{message}</p>}
-      <form onSubmit={submit}>
+      <form className="admin-auth-form" onSubmit={submit}>
         <div>
           <label htmlFor="admin-email">Correo electrónico</label>
           <input
@@ -52,6 +62,7 @@ function Login({ store, message }: { store: Store; message?: string }) {
         </div>
         <button type="submit">Ingresar</button>
       </form>
+      <Link to="/admin/forgot-password">Recuperar contraseña</Link>
     </>
   )
 }
@@ -72,6 +83,32 @@ export function AdminSessionBoundary({
     window.addEventListener('focus', store.recheck)
     return () => window.removeEventListener('focus', store.recheck)
   }, [store])
+
+  if (enabled && onboardingPaths.includes(pathname)) {
+    return (
+      <main id="contenido" className="admin-main" tabIndex={-1}>
+        <meta name="robots" content="noindex, nofollow" />
+        <AdminOnboarding
+          key={pathname}
+          store={store}
+          state={state}
+          login={<Login store={store} />}
+        />
+        {['limited', 'denied', 'authorized'].includes(state.kind) && (
+          <button
+            type="button"
+            onClick={() => {
+              forgetInvitation()
+              void store.signOut()
+            }}
+          >
+            Cerrar sesión
+          </button>
+        )}
+        <Link to="/">Volver a la tienda</Link>
+      </main>
+    )
+  }
 
   if (state.kind === 'authorized' && state.path === pathname) {
     const canReadTeam =
@@ -140,13 +177,26 @@ export function AdminSessionBoundary({
         </p>
       )}
       {state.kind === 'limited' && (
-        <p role="status">
-          {state.reason === 'invited'
-            ? 'La invitación aún no está activada.'
-            : state.reason === 'recover_mfa'
-              ? 'La recuperación del segundo factor está pendiente.'
-              : 'Se requiere verificar el segundo factor.'}
-        </p>
+        <>
+          <p role="status">
+            {state.reason === 'invited'
+              ? 'La invitación aún no está activada.'
+              : state.reason === 'recover_mfa'
+                ? 'La recuperación del segundo factor está pendiente.'
+                : 'Se requiere verificar el segundo factor.'}
+          </p>
+          <Link
+            to={
+              state.reason === 'invited'
+                ? '/admin/accept-invitation'
+                : state.reason === 'recover_mfa'
+                  ? '/admin/mfa/setup'
+                  : '/admin/mfa/verify'
+            }
+          >
+            Continuar
+          </Link>
+        </>
       )}
       {(state.kind === 'denied' ||
         (state.kind === 'authorized' && state.path === pathname)) && (
@@ -171,7 +221,13 @@ export function AdminSessionBoundary({
         ))}
       {['limited', 'denied', 'authorized', 'error'].includes(state.kind) && (
         <div>
-          <button type="button" onClick={() => void store.signOut()}>
+          <button
+            type="button"
+            onClick={() => {
+              forgetInvitation()
+              void store.signOut()
+            }}
+          >
             Cerrar sesión
           </button>
         </div>

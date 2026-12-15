@@ -4,6 +4,11 @@ import type {
   AdminSessionAdapter,
   Membership,
 } from '../../services/supabase/adminSession'
+import {
+  AdminOperationError,
+  type OnboardingAction,
+  type TeamAction,
+} from '../../services/supabase/adminOperations'
 
 export type AdminState =
   | { kind: 'checking' | 'signed_out' | 'expired' | 'unavailable' }
@@ -32,6 +37,7 @@ export function createAdminSessionStore(
   let blocked = false
   let busy = false
   let initialized = false
+  let verification: Promise<void> | undefined
   let accessErrorChecked = false
   let stopAuth: (() => void) | undefined
   let expiry: ReturnType<typeof setTimeout> | undefined
@@ -152,6 +158,66 @@ export function createAdminSessionStore(
     else void restore(adapter)
   }
 
+  async function runFlow<T>(
+    run: (
+      flows: NonNullable<AdminSessionAdapter['flows']>,
+      credential: AdminCredential,
+      signal: AbortSignal,
+    ) => Promise<T>,
+    signal?: AbortSignal,
+  ) {
+    const current = revision
+    const flows = adapter?.flows
+    const credential = session
+    if (
+      !flows ||
+      !credential ||
+      !request ||
+      credential.expiresAt <= Date.now() ||
+      (state.kind !== 'authorized' && state.kind !== 'limited')
+    )
+      throw new AdminOperationError(401)
+    const combined = AbortSignal.any([
+      request.signal,
+      ...(signal ? [signal] : []),
+    ])
+    combined.throwIfAborted()
+    try {
+      const result = await run(flows, credential, combined)
+      combined.throwIfAborted()
+      if (current !== revision)
+        throw new DOMException('Sesión modificada', 'AbortError')
+      return result
+    } catch (error) {
+      if (
+        current === revision &&
+        error instanceof AdminOperationError &&
+        error.status === 401
+      )
+        recheck()
+      if (
+        current === revision &&
+        error instanceof AdminOperationError &&
+        error.status === 403 &&
+        state.kind === 'authorized'
+      ) {
+        const previous = state.membership
+        const checked = await adapter
+          ?.inspect(credential, combined)
+          .catch(() => undefined)
+        if (
+          current === revision &&
+          (checked?.state !== 'active' ||
+            checked.id !== previous.id ||
+            checked.role !== previous.role ||
+            checked.permissions.join() !== previous.permissions.join())
+        )
+          recheck()
+      }
+      throw error
+    }
+  }
+
   return {
     subscribe(listener: () => void) {
       listeners.add(listener)
@@ -167,6 +233,29 @@ export function createAdminSessionStore(
       }
     },
     recheck,
+    factors: (signal?: AbortSignal) =>
+      runFlow((flows) => flows.factors(), signal),
+    enrollFactor: (replace?: string) =>
+      runFlow((flows) => flows.enroll(replace)),
+    verifyFactor(id: string, code: string) {
+      if (verification) return Promise.reject(new AdminOperationError(409))
+      const pending = runFlow((flows) => flows.verify(id, code))
+      verification = pending
+      return pending.finally(() => {
+        if (verification === pending) verification = undefined
+      })
+    },
+    members: (page: number, signal: AbortSignal) =>
+      runFlow(
+        (flows, credential, combined) =>
+          flows.members(credential, page, combined),
+        signal,
+      ),
+    async mutate(action: TeamAction | OnboardingAction) {
+      await runFlow((flows, credential, signal) =>
+        flows.mutate(credential, action, signal),
+      )
+    },
     start(enabled: boolean) {
       const alive = ++lifecycle
       publish({ kind: enabled ? 'checking' : 'unavailable' })
@@ -205,6 +294,7 @@ export function createAdminSessionStore(
         adapter = undefined
         session = null
         initialized = false
+        verification = undefined
         busy = false
         blocked = false
         accessErrorChecked = false
@@ -212,7 +302,7 @@ export function createAdminSessionStore(
       }
     },
     async signIn(email: string, password: string) {
-      if (!adapter || busy) return
+      if (!adapter || busy || verification) return
       const alive = lifecycle
       const transport = adapter
       busy = true
@@ -237,13 +327,20 @@ export function createAdminSessionStore(
     async signOut() {
       if (!adapter || busy) return
       const alive = lifecycle
+      const transport = adapter
+      const pending = verification
       busy = true
       blocked = true
       stopPending()
       session = null
       publish({ kind: 'checking' })
       try {
-        await adapter.signOut()
+        // The SDK persists the MFA response before notifying subscribers.
+        // Keep the old credential blocked until its write settles, then revoke it.
+        transport.retire?.()
+        await pending?.catch(() => {})
+        if (alive !== lifecycle) return
+        await transport.signOut()
         await purge
         if (alive === lifecycle) publish({ kind: 'signed_out' })
       } catch {
