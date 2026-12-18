@@ -127,3 +127,7 @@ El ejecutor del Paso C toma una credencial de usuario y despacha operaciones per
 ## Adaptador local de F1.4.4
 
 `CheckoutRequest` usa `items: PurchaseSelection[]`, `contact`, `delivery` e `idempotencyKey`. Cada selección incluye `productId`, `variantId` y `quantity`. La variante de envío incluye domicilio y un `shippingQuoteId` de muestra basado en el código postal normalizado. La variante de retiro contiene solamente `delivery.method`. El contrato local omite importes, credenciales y datos de pago. La operación devuelve `{ simulated: true }` en memoria. Cuando se implemente el endpoint, el servidor emitirá la cotización real, recalculará importes y validará el inventario con reservas transaccionales.
+
+### CAPTCHA de Auth en el frontend
+
+En los entornos que habilitan Turnstile, las solicitudes de contraseña y recuperación incluyen `captchaToken` mediante Supabase JS. GoTrue realiza la validación. La interfaz permite un nuevo desafío tras un rechazo o HTTP 429. La solicitud de recuperación mantiene la respuesta neutral para condiciones que puedan revelar la existencia de una cuenta. Los contratos de Edge, PostgREST y multimedia conservan sus fronteras de autorización.

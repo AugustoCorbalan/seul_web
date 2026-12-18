@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { Route, Routes, useLocation } from 'react-router'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { Outlet, Route, Routes, useLocation } from 'react-router'
 import {
   NotFoundPage,
   PlaceholderPage,
@@ -8,9 +8,6 @@ import { CatalogPage } from '../../features/catalog/CatalogPage'
 import { PublicCatalogPage } from '../../features/catalog/PublicCatalogPage'
 import { PublicProductPage } from '../../features/products/PublicProductPage'
 import { dataConfig } from '../../services/browserData'
-import { AdminBoundary } from '../../features/adminAuth/AdminBoundary'
-import { AdminTeam } from '../../features/adminAuth/AdminTeam'
-import { AdminMedia } from '../../features/adminAuth/AdminMedia'
 import { CartPage } from '../../features/cart/CartPage'
 import { CheckoutPage } from '../../features/checkout/CheckoutPage'
 import { HomePage } from '../../features/home/HomePage'
@@ -24,6 +21,17 @@ import {
   footerNavigation,
   storeNavigation,
 } from '../config/navigation'
+
+const AdminBoundary = lazy(async () => ({
+  default: (await import('../../features/adminAuth/AdminBoundary'))
+    .AdminBoundary,
+}))
+const AdminTeam = lazy(async () => ({
+  default: (await import('../../features/adminAuth/AdminTeam')).AdminTeam,
+}))
+const AdminMedia = lazy(async () => ({
+  default: (await import('../../features/adminAuth/AdminMedia')).AdminMedia,
+}))
 
 const storePages = [
   ...storeNavigation.filter(({ to }) => to !== '/shop'),
@@ -94,11 +102,31 @@ export function AppRoutes() {
         ))}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
-      <Route path="/admin" element={<AdminBoundary />}>
+      <Route
+        path="/admin"
+        element={
+          real ? (
+            <Suspense
+              fallback={
+                <main id="contenido">
+                  <p role="status">Cargando administración…</p>
+                </main>
+              }
+            >
+              <AdminBoundary />
+            </Suspense>
+          ) : (
+            <Outlet />
+          )
+        }
+      >
         <Route path="login" element={<AdminPage title="Administración" />} />
         <Route element={<AdminLayout />}>
           <Route path="account" element={<AdminPage title="Mi cuenta" />} />
-          <Route path="team" element={<AdminTeam />} />
+          <Route
+            path="team"
+            element={real ? <AdminTeam /> : <AdminPage title="Equipo" />}
+          />
           {real && <Route path="media" element={<AdminMedia />} />}
           <Route
             index

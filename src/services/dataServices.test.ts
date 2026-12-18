@@ -46,8 +46,22 @@ describe('public data configuration', () => {
         ...env,
         VITE_DATA_MODE: 'mock',
         VITE_SERVICE_ROLE_KEY: 'fixture',
+        VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
       }),
     ).toEqual({ mode: 'mock' })
+  })
+
+  it('only accepts a public Turnstile site key in Supabase mode', () => {
+    const siteKey = '1x00000000000000000000AA'
+    expect(
+      parseDataConfig({ ...env, VITE_TURNSTILE_SITE_KEY: siteKey }),
+    ).toMatchObject({ turnstileSiteKey: siteKey })
+    expect(() =>
+      parseDataConfig({
+        ...env,
+        VITE_TURNSTILE_SITE_KEY: '1x0000000000000000000000000000000AA',
+      }),
+    ).toThrow()
   })
 })
 

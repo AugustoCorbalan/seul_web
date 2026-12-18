@@ -42,7 +42,11 @@ export interface AdminCredential {
 export interface AdminSessionAdapter {
   restore(): Promise<AdminCredential | null>
   subscribe(listener: (session: AdminCredential | null) => void): () => void
-  signIn(email: string, password: string): Promise<AdminCredential>
+  signIn(
+    email: string,
+    password: string,
+    captchaToken?: string,
+  ): Promise<AdminCredential>
   signOut(): Promise<void>
   retire?(): void
   inspect(session: AdminCredential, signal: AbortSignal): Promise<Membership>
@@ -164,13 +168,17 @@ export async function createAdminSessionAdapter(
       })
       return () => data.subscription.unsubscribe()
     },
-    async signIn(email, password) {
+    async signIn(email, password, captchaToken) {
       writable = true
       const { data, error } = await client.auth.signInWithPassword({
         email,
         password,
+        options: { captchaToken },
       })
       const session = fromSession(data.session)
+      if (error?.status === 429) throw new AdminOperationError(429)
+      if (error?.code === 'captcha_failed')
+        throw new AdminOperationError(400, 'captcha')
       if (error || !session) throw new Error('Inicio de sesión no disponible.')
       return session
     },

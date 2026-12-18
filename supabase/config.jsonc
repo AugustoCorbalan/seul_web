@@ -242,11 +242,12 @@
       "web3": 30,
     },
 
-    // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
+    // Opt-in profile. Enable for a provider-backed test only after authorization.
+    // Keep the secret server-side and pair it with the frontend's public site key.
     // "captcha": {
     //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
+    //   "provider": "turnstile",
+    //   "secret": "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
     // },
 
     "email": {

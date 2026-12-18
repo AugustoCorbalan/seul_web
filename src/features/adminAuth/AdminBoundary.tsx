@@ -12,6 +12,8 @@ import { createAdminSessionStore } from './adminSessionStore'
 import { AdminAuth, type AdminStore as Store } from './adminContext'
 import { AdminOnboarding } from './AdminOnboarding'
 import { forgetInvitation } from './adminCallbacks'
+import { TurnstileChallenge } from './TurnstileChallenge'
+import { useTurnstile } from './turnstile'
 import './adminAuth.scss'
 
 const destinations = ['/admin', '/admin/account', '/admin/team', '/admin/media']
@@ -26,12 +28,18 @@ const loopback = (host: string) =>
   ['127.0.0.1', 'localhost', '[::1]'].includes(host)
 
 function Login({ store, message }: { store: Store; message?: string }) {
+  const challenge = useTurnstile(
+    dataConfig.mode === 'supabase' ? dataConfig.turnstileSiteKey : undefined,
+  )
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
+    const captchaToken = challenge.take()
+    if (captchaToken === null) return
     void store.signIn(
       String(fields.get('email')),
       String(fields.get('password')),
+      captchaToken,
     )
   }
 
@@ -60,7 +68,18 @@ function Login({ store, message }: { store: Store; message?: string }) {
             required
           />
         </div>
-        <button type="submit">Ingresar</button>
+        <TurnstileChallenge
+          enabled={challenge.enabled}
+          status={challenge.status}
+          attach={challenge.attach}
+          retry={challenge.retry}
+        />
+        <button
+          type="submit"
+          disabled={challenge.enabled && challenge.status !== 'ready'}
+        >
+          Ingresar
+        </button>
       </form>
       <Link to="/admin/forgot-password">Recuperar contraseña</Link>
     </>

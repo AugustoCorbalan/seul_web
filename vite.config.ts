@@ -9,6 +9,10 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     envPrefix: [],
     define: {
+      'import.meta.env.VITE_TURNSTILE_SITE_KEY':
+        config.mode === 'supabase' && config.turnstileSiteKey
+          ? JSON.stringify(config.turnstileSiteKey)
+          : 'undefined',
       'import.meta.env.VITE_DATA_MODE': JSON.stringify(config.mode),
       'import.meta.env.VITE_SUPABASE_URL':
         config.mode === 'supabase' ? JSON.stringify(config.url) : 'undefined',

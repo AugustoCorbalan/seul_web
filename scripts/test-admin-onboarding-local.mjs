@@ -13,6 +13,8 @@ assert.deepEqual(
 )
 const origin = 'http://127.0.0.1:5173'
 const gateway = 'http://127.0.0.1:54321'
+const stubCaptcha = process.env.SEUL_TEST_TURNSTILE_STUB === '1'
+const transported = new Set()
 const sql = (statement) =>
   execFileSync(
     'docker',
@@ -49,6 +51,9 @@ const keys = JSON.parse(
 )
 assert.match(keys.PUBLISHABLE_KEY, /^sb_publishable_/)
 Object.assign(process.env, {
+  ...(stubCaptcha
+    ? { VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' }
+    : {}),
   VITE_DATA_MODE: 'supabase',
   VITE_SUPABASE_URL: gateway,
   VITE_SUPABASE_PUBLISHABLE_KEY: keys.PUBLISHABLE_KEY,
@@ -161,8 +166,35 @@ const server = await createServer({
 })
 await server.listen()
 const browser = await chromium.launch()
+async function newPage() {
+  const page = await browser.newPage()
+  if (!stubCaptcha) return page
+  await page.route('https://challenges.cloudflare.com/**', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `window.turnstile = { render(_element, options) { queueMicrotask(() => options.callback('SEUL.DUMMY.TOKEN.LOCAL')); return 'fixture'; }, remove() {} };`,
+    }),
+  )
+  page.on('request', (request) => {
+    if (
+      request.method() !== 'POST' ||
+      !request.url().startsWith(`${gateway}/auth/v1/`)
+    )
+      return
+    const url = new URL(request.url())
+    if (
+      request.postDataJSON()?.gotrue_meta_security?.captcha_token !==
+      'SEUL.DUMMY.TOKEN.LOCAL'
+    )
+      return
+    if (url.pathname.endsWith('/recover')) transported.add('recover')
+    if (url.searchParams.get('grant_type') === 'password')
+      transported.add('login')
+  })
+  return page
+}
 try {
-  const ownerPage = await browser.newPage()
+  const ownerPage = await newPage()
   await ownerPage.goto(`${origin}/admin/team`)
   await login(ownerPage, owner)
   const ownerSecret = await setupTotp(ownerPage)
@@ -188,7 +220,7 @@ try {
       url.pathname === '/admin/accept-invitation' && url.href !== invitation,
   )
 
-  const member = await browser.newPage()
+  const member = await newPage()
   await member.goto(invitation)
   await member.locator('input[name=email]').fill(invitee.email)
   assert.equal(new URL(member.url()).hash, '')
@@ -266,7 +298,7 @@ try {
   )?.[0]
   assert.ok(reference, 'Recovery reference not displayed')
 
-  const recoveryPage = await browser.newPage()
+  const recoveryPage = await newPage()
   await recoveryPage.goto(`${origin}/admin/login`)
   await login(recoveryPage, invitee)
   await recoveryPage
@@ -311,6 +343,12 @@ try {
   console.log(
     'OK: Chromium, Mailpit, reenvío, rechazo de comprobante reemplazado, cancelación, TOTP, AAL2, reautenticación y recuperación de MFA',
   )
+  if (stubCaptcha) {
+    assert.deepEqual([...transported].sort(), ['login', 'recover'])
+    console.log(
+      'OK: widget sintético en Chromium y token transportado por el SDK a GoTrue',
+    )
+  }
 } finally {
   await browser.close()
   await server.close()

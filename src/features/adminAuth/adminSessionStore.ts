@@ -337,7 +337,7 @@ export function createAdminSessionStore(
         publish({ kind: 'checking' })
       }
     },
-    async signIn(email: string, password: string) {
+    async signIn(email: string, password: string, captchaToken?: string) {
       if (!adapter || busy || verification) return
       const alive = lifecycle
       const transport = adapter
@@ -347,14 +347,18 @@ export function createAdminSessionStore(
       stopPending()
       publish({ kind: 'checking' })
       try {
-        const next = await transport.signIn(email, password)
+        const next = await (captchaToken
+          ? transport.signIn(email, password, captchaToken)
+          : transport.signIn(email, password))
         if (alive === lifecycle) void verify(next)
-      } catch {
+      } catch (error) {
         if (alive === lifecycle)
           publish({
             kind: 'error',
             message:
-              'No se pudo iniciar sesión. Revisá los datos o volvé a intentar.',
+              error instanceof AdminOperationError
+                ? error.message
+                : 'No se pudo iniciar sesión. Revisá los datos o volvé a intentar.',
           })
       } finally {
         if (alive === lifecycle) busy = false

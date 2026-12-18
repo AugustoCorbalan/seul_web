@@ -4,6 +4,8 @@ import { dataConfig } from '../../services/browserData'
 import { createPasswordRecovery } from '../../services/supabase/passwordRecovery'
 import { currentInvitation, parseRecovery } from './adminCallbacks'
 import { useAdminForm } from './adminFormState'
+import { TurnstileChallenge } from './TurnstileChallenge'
+import { useTurnstile } from './turnstile'
 
 async function openRecovery() {
   if (dataConfig.mode !== 'supabase')
@@ -18,16 +20,24 @@ export function RequestPassword({
 }) {
   const { run, error, pending, alive } = useAdminForm()
   const [sent, setSent] = useState(false)
+  const challenge = useTurnstile(
+    dataConfig.mode === 'supabase' ? dataConfig.turnstileSiteKey : undefined,
+  )
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
+    const captchaToken = challenge.take()
+    if (captchaToken === null) return
     const email = String(new FormData(event.currentTarget).get('email')).trim()
     void run(async () => {
-      const recovery = await openRecovery()
+      let recovery: Awaited<ReturnType<typeof openRecovery>> | undefined
       try {
-        await recovery.request(email)
+        recovery = await openRecovery()
+        await recovery.request(email, captchaToken)
         if (alive.current) setSent(true)
       } finally {
-        await recovery.dispose()
+        if (alive.current && challenge.enabled) challenge.retry()
+        await recovery?.dispose()
       }
     }, 'No se pudo procesar la solicitud. Volvé a intentar.')
   }
@@ -51,7 +61,18 @@ export function RequestPassword({
               required
             />
           </label>
-          <button type="submit" disabled={pending}>
+          <TurnstileChallenge
+            enabled={challenge.enabled}
+            status={challenge.status}
+            attach={challenge.attach}
+            retry={challenge.retry}
+          />
+          <button
+            type="submit"
+            disabled={
+              pending || (challenge.enabled && challenge.status !== 'ready')
+            }
+          >
             {pending ? 'Enviando…' : 'Enviar enlace'}
           </button>
         </form>

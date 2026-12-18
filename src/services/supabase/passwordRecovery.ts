@@ -1,4 +1,5 @@
 import type { DataConfig } from '../../app/config/dataConfig'
+import { AdminOperationError } from './adminOperations'
 
 export async function createPasswordRecovery(
   config: Extract<DataConfig, { mode: 'supabase' }>,
@@ -36,11 +37,14 @@ export async function createPasswordRecovery(
   }).auth
   let verified = false
   return {
-    async request(email: string) {
+    async request(email: string, captchaToken?: string) {
       // Keep provider outcomes indistinguishable to avoid disclosing accounts.
-      await auth.resetPasswordForEmail(email, {
+      const { error } = await auth.resetPasswordForEmail(email, {
         redirectTo: `${location.origin}/admin/reset-password`,
+        captchaToken,
       })
+      if (error?.code === 'captcha_failed')
+        throw new AdminOperationError(400, 'captcha')
     },
     async update(code: string, password: string) {
       if (!verified) {

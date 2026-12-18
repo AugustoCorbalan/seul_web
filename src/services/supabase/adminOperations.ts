@@ -52,15 +52,22 @@ export type OnboardingAction =
   | { action: 'complete_recovery'; requestId: string }
 
 export class AdminOperationError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    reason?: 'captcha',
+  ) {
     super(
-      status === 401
-        ? 'La sesión ya no está autorizada.'
-        : status === 403
-          ? 'Operación denegada. Si requiere verificación reciente, verificá TOTP y volvé a iniciarla.'
-          : status === 404 || status === 409 || status === 410
-            ? 'La operación ya no está disponible o el enlace dejó de ser válido.'
-            : 'No se pudo completar la operación. Volvé a intentar.',
+      reason === 'captcha'
+        ? 'La verificación de seguridad fue rechazada. Completá un nuevo desafío.'
+        : status === 429
+          ? 'Demasiados intentos. Esperá antes de volver a intentar.'
+          : status === 401
+            ? 'La sesión ya no está autorizada.'
+            : status === 403
+              ? 'Operación denegada. Si requiere verificación reciente, verificá TOTP y volvé a iniciarla.'
+              : status === 404 || status === 409 || status === 410
+                ? 'La operación ya no está disponible o el enlace dejó de ser válido.'
+                : 'No se pudo completar la operación. Volvé a intentar.',
     )
   }
 }

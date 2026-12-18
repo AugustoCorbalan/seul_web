@@ -10,7 +10,13 @@ function parseUrl(value: unknown) {
 }
 
 export type DataConfig =
-  { mode: 'mock' } | { mode: 'supabase'; url: string; publishableKey: string }
+  | { mode: 'mock' }
+  | {
+      mode: 'supabase'
+      url: string
+      publishableKey: string
+      turnstileSiteKey?: string
+    }
 
 export function parseDataConfig(env: Record<string, unknown>): DataConfig {
   const mode = env.VITE_DATA_MODE ?? 'mock'
@@ -28,6 +34,17 @@ export function parseDataConfig(env: Record<string, unknown>): DataConfig {
     )
   }
   if (mode === 'mock') return { mode }
+  const siteKey = env.VITE_TURNSTILE_SITE_KEY
+  if (
+    siteKey !== undefined &&
+    siteKey !== '' &&
+    (typeof siteKey !== 'string' ||
+      !/^[0-3]x[A-Za-z0-9_-]{18,28}$/.test(siteKey))
+  ) {
+    throw new Error(
+      'VITE_TURNSTILE_SITE_KEY debe contener la clave pública del widget.',
+    )
+  }
   if (typeof key !== 'string' || !publishableKey.test(key)) {
     throw new Error('Falta VITE_SUPABASE_PUBLISHABLE_KEY.')
   }
@@ -46,5 +63,10 @@ export function parseDataConfig(env: Record<string, unknown>): DataConfig {
   ) {
     throw new Error('VITE_SUPABASE_URL debe ser un origen HTTPS o HTTP local.')
   }
-  return { mode, url: url.origin, publishableKey: key }
+  return {
+    mode,
+    url: url.origin,
+    publishableKey: key,
+    ...(siteKey ? { turnstileSiteKey: siteKey } : {}),
+  }
 }
