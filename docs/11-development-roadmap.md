@@ -16,14 +16,14 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 | F2.1.1 | Auditoría y revisión del modelo relacional | Propuesta documentada en `13-database-model-audit.md` y aprobada antes de escribir migraciones |
 | F2.1.2 | Supabase CLI, entorno local y migraciones SQL | Aprobación previa de F2.1.1. CLI y Docker locales, 16 entidades de [05-database-model.md](05-database-model.md) cerradas por defecto y migraciones reproducibles |
 | F2.1.3 | Seeds, pruebas SQL y verificación de integridad | Dos resets locales con datos sintéticos equivalentes y dos corridas pgTAP sin residuos. Cobertura del esquema inicial, catálogo, multimedia, inventario, configuración, promociones, seguridad e integridad del seed |
-| F2.2 | Auth administrativo, seguridad, Cloudinary e integración React | Completada para el alcance local. Habilitación productiva pendiente |
+| F2.2 | Auth administrativo, seguridad, Cloudinary e integración React | Completada y aprobada para el alcance local y de CI. Habilitación productiva pendiente |
 | F2.2.0 | Consolidación técnica | Aprobada y completada. 52 decisiones documentadas y validaciones prácticas asignadas a sus fases |
-| F2.2.1 | Entorno local de integración | Perfiles reducidos reproducibles con loopback, Mailpit y exclusiones comprobadas |
+| F2.2.1 | Entorno local de integración | Completada. Perfiles reducidos reproducibles con loopback, Mailpit y exclusiones comprobadas |
 | F2.2.2 | Identidad y autorización administrativa | Completada y aprobada en el entorno local. Invitaciones, TOTP, revocación, auditoría y protección concurrente del último owner |
-| F2.2.3 | Seguridad y superficies API | Completada y aprobada definitivamente para el alcance local. La próxima subtarea es F2.2.4 |
+| F2.2.3 | Seguridad y superficies API | Completada y aprobada definitivamente para el alcance local |
 | F2.2.4 | Infraestructura Cloudinary | Completada para el alcance local tras la auditoría del Paso E. La habilitación y validación remotas quedan pendientes |
 | F2.2.5 | Integración con React | Completada para el alcance local, incluidos Turnstile y validación integral del Bloque E |
-| F2.2.6 | Validación integral y cierre | Línea de base `verify` y `database` aprobada en Ubuntu hospedado. Pendiente ejecutar la ampliación y el piloto manual en la rama |
+| F2.2.6 | Validación integral y cierre | Completada y aprobada. `verify`, `database` e `integration` pasaron en Ubuntu hospedado sobre `7381b7e`, con limpieza del piloto comprobada |
 | F3.1 | Admin productos, variantes, fotos y categorías | AC-14; catálogo refleja publicación |
 | F3.2 | Inventario y movimientos | AC-13; stock no negativo, auditoría |
 | F4.1 | Motor precios, promociones y carrito | AC-01 a AC-03, AC-05; servidor autoritativo |
