@@ -552,3 +552,9 @@ El archivo de paginación se mantuvo asignado en 2.688 MiB. Sin reinicios inespe
 - Se mantienen las 18 tablas propias, las 52 entidades objetivo y las migraciones existentes. La preparación de producción y sus validaciones se registran en el [plan de integración](16-f2.2.5-frontend-integration-plan.md).
 - Con CAPTCHA habilitado temporalmente, GoTrue devolvió HTTP 400 y `captcha_failed` al invocar login y recuperación sin token. La prueba no necesitó Siteverify externo. Se restauró la configuración local, se retiraron las credenciales temporales y se detuvo Supabase conservando el volumen.
 - Se cierran el Bloque E, F2.2.5 y F2.2 para el alcance local. Quedan pendientes el aprovisionamiento remoto, las pruebas con Siteverify y el widget real, y la habilitación operativa autorizada. F3 queda pendiente.
+
+### F2.2.6 · Evidencia hospedada y piloto de integración
+
+- GitHub Actions verificó el commit `d2c8ced` en Ubuntu hospedado. `verify` pasó en 1 min 14 s y `database` en 1 min 38 s, calculados a partir del inicio y fin de cada job. [Corrida de línea de base](https://github.com/AugustoCorbalan/seul_web/actions/runs/50325713506)
+- La ampliación agrega las pruebas Node de medios a `verify` y las dos suites de concurrencia a `database`. El piloto manual usa los perfiles API y Edge de forma sucesiva, con Mailpit, GoTrue, MFA, PostgREST, Cron y pg_net y el proveedor multimedia sintético.
+- Falta publicar el diff aprobado y medir los tres jobs en Ubuntu hospedado. La evidencia de la línea de base corresponde al workflow anterior. La configuración y las validaciones de producción siguen en una etapa independiente.

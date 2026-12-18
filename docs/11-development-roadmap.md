@@ -23,7 +23,7 @@ Completar una tarea por turno; las dependencias y casos AC están en 10-implemen
 | F2.2.3 | Seguridad y superficies API | Completada y aprobada definitivamente para el alcance local. La próxima subtarea es F2.2.4 |
 | F2.2.4 | Infraestructura Cloudinary | Completada para el alcance local tras la auditoría del Paso E. La habilitación y validación remotas quedan pendientes |
 | F2.2.5 | Integración con React | Completada para el alcance local, incluidos Turnstile y validación integral del Bloque E |
-| F2.2.6 | Validación integral y cierre | Validación local registrada en el Bloque E. Integración en CI sujeta a la autorización correspondiente |
+| F2.2.6 | Validación integral y cierre | Línea de base `verify` y `database` aprobada en Ubuntu hospedado. Pendiente ejecutar la ampliación y el piloto manual en la rama |
 | F3.1 | Admin productos, variantes, fotos y categorías | AC-14; catálogo refleja publicación |
 | F3.2 | Inventario y movimientos | AC-13; stock no negativo, auditoría |
 | F4.1 | Motor precios, promociones y carrito | AC-01 a AC-03, AC-05; servidor autoritativo |
