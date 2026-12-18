@@ -18,7 +18,7 @@
 | RF-12 | Páginas institucionales | Nosotros, FAQ, envíos, privacidad, términos y cambios accesibles. |
 | RF-13 | Posventa para invitados | Desde seguimiento seguro, solicitar cambio o devolución por líneas/cantidades, motivo y comentarios opcionales, con reemplazo cuando corresponda. Validar pertenencia y unidades disponibles para solicitar. Confirmar recepción, canal de contacto por email y estado visible sin notas internas. |
 | RF-14 | Emails | Confirmación, pago, preparación, envío, retiro, entrega y reclamo; registro de resultado. |
-| RF-15 | Autenticación admin | Solo administrador autorizado accede y modifica recursos. |
+| RF-15 | Autenticación admin | Correo y contraseña por invitación, TOTP obligatorio, membresía activa y operaciones limitadas al rol. Consultar matriz y reautenticación en el [plan F2.2](14-f2.2-technical-plan.md). |
 | RF-16 | Dashboard | Ventas cobradas, pedidos pagados, ticket promedio, pendientes, ranking y stock bajo; filtro temporal. |
 | RF-17 | ABM productos | Nombre, slug, descripción, categoría, precio base, precio opcional por variante, fotos compartidas por color, estado y variantes. Publicación validada. |
 | RF-18 | Inventario | SKU único, stock por variante, ingresos/egresos/ajustes con motivo e historial, no negativo. |

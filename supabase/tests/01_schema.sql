@@ -9,7 +9,7 @@ select results_eq(
   $$select convert_to(tablename::text, 'UTF8') from pg_tables
     where schemaname = 'seul' order by convert_to(tablename::text, 'UTF8')$$,
   $$select convert_to(name, 'UTF8') from unnest(array[
-    'categories', 'collections', 'inventory', 'inventory_movements', 'media_assets',
+    'admin_audit_events', 'admin_members', 'categories', 'collections', 'inventory', 'inventory_movements', 'media_assets',
     'product_collections', 'product_colors', 'product_images', 'products',
     'promotion_pack_components', 'promotion_versions', 'promotions',
     'size_guide_measurements', 'size_guides', 'store_settings', 'variants'

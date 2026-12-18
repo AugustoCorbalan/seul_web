@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { dataConfig } from '../../services/browserData'
 import hero from '../../../assets/editorial/hero.webp'
 import pack from '../../../assets/editorial/pack-x3.webp'
 import detail from '../../../assets/products/detalle-dtf.webp'
@@ -6,10 +8,18 @@ import { ButtonLink } from '../../components/ui/ButtonLink'
 import { collection, essentialPack, formatArs } from '../catalog/collection'
 import { ProductGrid } from '../catalog/ProductGrid'
 import { useCatalog } from '../catalog/useCatalog'
+import { PublicGrid } from '../catalog/PublicCatalogPage'
+import { initialFilters, productListOptions } from '../catalog/publicQueries'
 import './HomePage.scss'
 
 export function HomePage() {
   const catalog = useCatalog()
+  const real = dataConfig.mode === 'supabase'
+  const publicCatalog = useQuery({
+    ...productListOptions({ ...initialFilters, pageSize: 8 }),
+    enabled: real,
+  })
+  const status = real ? publicCatalog : catalog
   const featured = catalog.data?.filter(({ product }) => product.featured)
   const { quantity, priceMinor, individualPriceMinor } = essentialPack
 
@@ -42,20 +52,35 @@ export function HomePage() {
         />
       </section>
 
-      {catalog.isPending && (
+      {status.isPending && (
         <p className="home-catalog-status" role="status">
           Cargando la colección…
         </p>
       )}
-      {catalog.isError && (
+      {status.isError && (
         <p className="home-catalog-status" role="alert">
           La colección no se pudo cargar.{' '}
-          <button type="button" onClick={() => void catalog.refetch()}>
+          <button type="button" onClick={() => void status.refetch()}>
             Reintentar
           </button>
         </p>
       )}
-      {!!featured?.length && (
+      {real && publicCatalog.data && (
+        <section
+          className="home-collection home-section-end"
+          aria-labelledby="public-featured-title"
+        >
+          <div className="home-collection-heading">
+            <h2 id="public-featured-title">Colección</h2>
+          </div>
+          {publicCatalog.data.items.length ? (
+            <PublicGrid items={publicCatalog.data.items} editorial />
+          ) : (
+            <p>No hay productos publicados.</p>
+          )}
+        </section>
+      )}
+      {!real && !!featured?.length && (
         <section
           className="home-collection home-section-end"
           aria-labelledby="featured-title"
@@ -69,48 +94,50 @@ export function HomePage() {
         </section>
       )}
 
-      <section
-        className="home-pack home-section-end"
-        aria-labelledby="home-pack-title"
-      >
-        <div className="home-pack-copy">
-          <p className="collection-eyebrow">Pack x{quantity}</p>
-          <h2 id="home-pack-title">
-            Tus esenciales,
-            <br /> en un solo pack.
-          </h2>
-          <p>
-            Elegí {quantity} remeras Essential, combiná tus colores favoritos y
-            ahorrá.
-          </p>
-          <ButtonLink className="collection-cta" to="/pack">
-            Armar pack x{quantity} <span aria-hidden="true">→</span>
-          </ButtonLink>
-        </div>
-        <img
-          src={pack}
-          alt="Tres remeras Essential dobladas"
-          width={433}
-          height={232}
-          loading="lazy"
-        />
-        <div className="home-pack-prices">
-          <dl>
-            <div>
-              <dt>Individual</dt>
-              <dd>{formatArs(individualPriceMinor)}</dd>
-            </div>
-            <div>
-              <dt>Pack x{quantity}</dt>
-              <dd>{formatArs(priceMinor)}</dd>
-            </div>
-          </dl>
-          <p>
-            Ahorrás {formatArs(individualPriceMinor * quantity - priceMinor)} (
-            {formatArs(priceMinor / quantity)} c/u)
-          </p>
-        </div>
-      </section>
+      {!real && (
+        <section
+          className="home-pack home-section-end"
+          aria-labelledby="home-pack-title"
+        >
+          <div className="home-pack-copy">
+            <p className="collection-eyebrow">Pack x{quantity}</p>
+            <h2 id="home-pack-title">
+              Tus esenciales,
+              <br /> en un solo pack.
+            </h2>
+            <p>
+              Elegí {quantity} remeras Essential, combiná tus colores favoritos
+              y ahorrá.
+            </p>
+            <ButtonLink className="collection-cta" to="/pack">
+              Armar pack x{quantity} <span aria-hidden="true">→</span>
+            </ButtonLink>
+          </div>
+          <img
+            src={pack}
+            alt="Tres remeras Essential dobladas"
+            width={433}
+            height={232}
+            loading="lazy"
+          />
+          <div className="home-pack-prices">
+            <dl>
+              <div>
+                <dt>Individual</dt>
+                <dd>{formatArs(individualPriceMinor)}</dd>
+              </div>
+              <div>
+                <dt>Pack x{quantity}</dt>
+                <dd>{formatArs(priceMinor)}</dd>
+              </div>
+            </dl>
+            <p>
+              Ahorrás {formatArs(individualPriceMinor * quantity - priceMinor)}{' '}
+              ({formatArs(priceMinor / quantity)} c/u)
+            </p>
+          </div>
+        </section>
+      )}
 
       <section
         className="home-story home-section-end"

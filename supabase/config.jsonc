@@ -10,11 +10,10 @@
     "enabled": true,
     // Port to use for the API URL.
     "port": 54321,
-    // Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
-    // endpoints. `public` and `graphql_public` schemas are included by default.
-    "schemas": ["public", "graphql_public"],
-    // Extra schemas to add to the search_path of every request.
-    "extra_search_path": ["public", "extensions"],
+    // Expose only the project-owned API schema. Each contract needs an explicit grant.
+    "schemas": ["api"],
+    // Functions use their own fixed search_path and qualified references.
+    "extra_search_path": [],
     // The maximum number of rows returned from a view, table, or stored procedure. Limits payload size
     // for accidental or malicious requests.
     "max_rows": 1000,
@@ -183,11 +182,14 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "http://127.0.0.1:3000",
+    "site_url": "http://127.0.0.1:5173",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000"],
+    "additional_redirect_urls": [
+      "http://127.0.0.1:5173/admin/accept-invitation",
+      "http://127.0.0.1:5173/admin/reset-password",
+    ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -200,7 +202,7 @@
     // Requires enable_refresh_token_rotation = true.
     "refresh_token_reuse_interval": 10,
     // Allow/disallow new user signups to your project. Existing users can still sign in.
-    "enable_signup": true,
+    "enable_signup": false,
     // Allow/disallow anonymous sign-ins to your project.
     "enable_anonymous_sign_ins": false,
     // Allow/disallow testing manual linking of accounts
@@ -240,11 +242,12 @@
       "web3": 30,
     },
 
-    // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
+    // Opt-in profile. Enable for a provider-backed test only after authorization.
+    // Keep the secret server-side and pair it with the frontend's public site key.
     // "captcha": {
     //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
+    //   "provider": "turnstile",
+    //   "secret": "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
     // },
 
     "email": {
@@ -352,8 +355,8 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false,
+        "enroll_enabled": true,
+        "verify_enabled": true,
       },
 
       // Configure MFA via Phone Messaging
@@ -444,6 +447,10 @@
       // Allow dynamic client registration
       "allow_dynamic_registration": false,
     },
+  },
+
+  "functions": {
+    "media-reconcile": { "verify_jwt": false },
   },
 
   "edge_runtime": {

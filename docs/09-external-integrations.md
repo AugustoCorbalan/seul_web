@@ -14,4 +14,7 @@ Proveedor por elegir; dominio verificado, SPF/DKIM/DMARC según proveedor. Cola 
 La gestión de una solicitud de posventa usa correo externo. El panel abre Gmail con destinatario y asunto codificados a partir del pedido histórico. Este flujo mantiene el intercambio fuera de SEÚL y no usa API, OAuth ni persistencia de conversaciones. Los reembolsos de esta etapa se gestionan externamente en Mercado Pago. Una declaración administrativa solo documenta la gestión y la conciliación futura verifica el estado financiero.
 
 ## Configuración y pruebas
+
+Para multimedia, Cloudinary Free es el proveedor previsto del catálogo. El adaptador simulado será el predeterminado en desarrollo y CI. La carga directa requiere firma emitida por Edge y confirmación del backend. Supabase Storage queda diferido para futuros documentos privados. Los límites, créditos, originales restringidos, publicación y reconciliación se detallan en el [plan técnico F2.2](14-f2.2-technical-plan.md#cloudinary-y-ciclo-de-vida-multimedia).
+
 Separar ambientes y credenciales; timeout/reintentos solo de operaciones seguras o idempotentes. Manejar caídas sin confirmar acciones no verificadas. Logs con correlation ID. Documentar contratos reales, costos, cuotas y límites tras alta de cuentas. Esta documentación define arquitectura, no verifica precios ni disponibilidad actuales de APIs.

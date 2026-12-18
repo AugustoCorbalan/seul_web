@@ -44,8 +44,13 @@ const add = () => screen.getByRole('button', { name: 'Agregar al carrito' })
 
 test('abre la ficha desde la tarjeta de color de la Home y muestra la información comercial', async () => {
   open('/')
+  const collection = await screen.findByRole('region', {
+    name: 'Remeras premium de calce regular',
+  })
   fireEvent.click(
-    await screen.findByRole('link', { name: /Remera Essential · Azul marino/ }),
+    within(collection).getByRole('link', {
+      name: /Remera Essential · Azul marino/,
+    }),
   )
   await product()
   expect(screen.getByRole('button', { name: 'Azul marino' })).toHaveAttribute(
